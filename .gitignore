@@ -1,0 +1,23 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Generated databases and indexes
+data/chroma/
+data/*.sqlite3
+data/*.sqlite3-*
+*.db
+
+# Local logs and temporary files
+*.log
+.DS_Store
+Thumbs.db

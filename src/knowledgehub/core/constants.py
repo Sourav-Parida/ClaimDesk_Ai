@@ -1,0 +1,8 @@
+"""Shared identifiers and workflow constants."""
+CORRELATION_ID_HEADER = "X-Correlation-ID"
+ASSESSMENT_STATUS_NEEDS_REVIEW = "needs_review"
+ASSESSMENT_STATUS_NEEDS_INFORMATION = "needs_information"
+ASSESSMENT_STATUS_READY_FOR_HUMAN_REVIEW = "ready_for_human_review"
+REVIEW_DECISION_APPROVE = "approve"
+REVIEW_DECISION_OVERRIDE = "override"
+REVIEW_DECISION_REQUEST_MORE_INFORMATION = "request_more_information"

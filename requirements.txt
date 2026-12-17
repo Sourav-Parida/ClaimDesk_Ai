@@ -1,0 +1,27 @@
+# Core application and validation
+pydantic>=2.10,<3
+pydantic-settings>=2.7,<3
+python-dotenv>=1.0,<2
+fastapi>=0.115,<1
+streamlit>=1.40,<2
+uvicorn[standard]>=0.34,<1
+httpx>=0.27,<1
+SQLAlchemy>=2.0,<3
+
+# LangChain 1.x ecosystem (framework integrations, not hand-written substitutes)
+langchain>=1.0,<2
+langchain-core>=1.2,<2
+langchain-classic>=1.0,<2
+langchain-community>=0.4,<1
+pypdf>=5,<7
+langchain-text-splitters>=1.0,<2
+langchain-google-genai>=4.6,<5
+langchain-chroma>=1.0,<2
+rank-bm25>=0.2.2,<1
+
+# LangGraph orchestration and persistent checkpointing
+langgraph>=1.0,<2
+langgraph-checkpoint-sqlite>=3.0,<4
+
+# Chroma persistent vector database
+chromadb>=1.0,<2
