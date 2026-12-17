@@ -1,0 +1,1 @@
+"""KnowledgeHub component package."""
