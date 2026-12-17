@@ -1,23 +1,26 @@
-# Secrets and local environment
+# Local secrets and environment files
 .env
 .env.*
 !.env.example
 
-# Python environments and caches
+# Python virtual environments and caches
 .venv/
 venv/
+env/
 __pycache__/
 *.py[cod]
+*.egg-info/
 .pytest_cache/
 .ipynb_checkpoints/
 
-# Generated databases and indexes
+# Generated storage, databases, and indexes
+/storage/
 data/chroma/
 data/*.sqlite3
 data/*.sqlite3-*
 *.db
 
-# Local logs and temporary files
+# Local logs and OS files
 *.log
 .DS_Store
 Thumbs.db
