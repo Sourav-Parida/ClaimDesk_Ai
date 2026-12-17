@@ -67,45 +67,34 @@
       "vehicle_type": "hatchback",
       "severity": "moderate"
     },
-    "expected": "VALIDATION_ERROR"
+    "expected": "DAMAGE_TYPE_NOT_FOUND"
   },
   {
     "test_id": "T08",
-    "tool": "lookup_policy_coverage",
+    "tool": "get_claim_details",
     "input": {
-      "policy_number": "POLICY-9999",
-      "incident_date": "2026-10-18",
-      "damage_type": "front_bumper"
+      "claim_id": "bad"
     },
-    "expected": "POLICY_NOT_FOUND",
-    "assertions": [
-      "Unknown policy numbers must not be treated as uncovered policies."
-    ]
+    "expected": "VALIDATION_ERROR"
   },
   {
     "test_id": "T09",
-    "tool": "calculate_repair_estimate",
+    "tool": "lookup_policy_coverage",
     "input": {
-      "damage_type": "front_bumper",
-      "vehicle_type": "unknown_vehicle",
-      "severity": "moderate"
+      "policy_number": "POLICY-9999",
+      "incident_date": "2026-01-01",
+      "damage_type": "theft"
     },
-    "expected": "VALIDATION_ERROR",
-    "assertions": [
-      "Vehicle types outside the approved rate card must be rejected."
-    ]
+    "expected": "POLICY_NOT_FOUND"
   },
   {
     "test_id": "T10",
     "tool": "calculate_repair_estimate",
     "input": {
       "damage_type": "front_bumper",
-      "vehicle_type": "hatchback",
-      "severity": "critical"
+      "vehicle_type": "SUV",
+      "severity": "invalid"
     },
-    "expected": "VALIDATION_ERROR",
-    "assertions": [
-      "Severity values outside the approved rate card must be rejected."
-    ]
+    "expected": "VALIDATION_ERROR"
   }
 ]

@@ -1,1 +1,1 @@
-"""KnowledgeHub component package."""
+"""FastAPI application package."""

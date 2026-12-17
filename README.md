@@ -1,165 +1,141 @@
-# Claims Assessment Assistant
+# KnowledgeHub
 
-An internal, human-reviewed motor-claims assessment application. It combines the supplied Northstar training data with LangChain, ChromaDB, Gemini and LangGraph to prepare preliminary assessments. It does not autonomously approve, reject, settle or authorise repairs.
+A local FastAPI and Streamlit demo for searching synthetic motor-insurance documents, answering from cited passages, and preparing claims for human review. Claim outcomes are preliminary; the application does not settle claims.
 
-## Features
+## Setup and run
 
-- Separate Claims Officer and Claims Reviewer workspaces in the Streamlit sidebar.
-- Officers look up claims and submit preliminary assessments; reviewers work from a pending-review queue and record decisions.
-- RAG Chat page with role-filtered retrieval, citations, and process-local conversation memory.
-- Deterministic policy-period, coverage, evidence and indicative-repair calculations.
-- Policy and evidence retrieval using dense, BM25 and hybrid retrieval with role-based access filters.
-- LangGraph supervisor/specialist workflow with persistent SQLite checkpoints and mandatory human review.
-- Citation-aware generation and evaluation utilities, including optional RAGAS evaluation.
-- Streamlit frontend in `src/frontend/app.py`, with role-specific task pages.
+Python 3.10 or newer is supported. Run commands from this project root (the directory containing `requirements.txt`). Use one terminal for ingestion when needed, then keep two terminals running for the backend and frontend. The frontend is the Streamlit UI in `src/knowledgehub/frontend/app.py`; `streamlit_app.py` remains as a compatibility launcher.
 
-The legacy knowledge Q&A route, pytest suite, parent-document retrieval experiment, rerankers, LangChain LLM cache and callback-handler layer have been removed. RAG Chat is available at `/chat`; policy/evidence retrieval remains role-filtered and is also used by the assessment workflow.
+### Bash (Linux/macOS/Git Bash)
 
-## Project layout
+**1. Create and prepare the environment** (one time):
 
-```text
-data/                         Training documents and structured reference/evaluation data
-src/frontend/                 Streamlit claims lookup, assessment and review UI
-src/knowledgehub/             FastAPI application and assessment services
-  agents/                     LangGraph workflow and specialists
-  api/                        HTTP API
-  evaluation/                 Retrieval, generation, tool and agent evaluation
-  retrieval/                  Separate BM25, dense, and hybrid retriever implementations
-tests/                        Removed
-requirements.txt              Runtime dependencies
-pyproject.toml                Package metadata and optional evaluation dependencies
-PROJECT_CHECKPOINT.md         Current architecture and implementation checkpoint
-VALIDATION_REPORT (1).md      Historical pre-removal validation record
-```
-
-## Setup
-
-Use Python 3.11 or newer. PDF ingestion uses `pypdf` to extract text from each page; it does not need Docling, ONNX models or OCR model downloads. Scanned/image-only PDFs require OCR preprocessing before ingestion.
-
-### Windows PowerShell
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-python -m pip install -e . --no-deps
-Copy-Item .env.example .env
-```
-
-### macOS / Linux
-
-```bash
+~~~bash
+cd /path/to/Incremental_Project/KnowledgeHub
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-python -m pip install -e . --no-deps
 cp .env.example .env
-```
+# Edit .env and set GEMINI_API_KEY to your key for Gemini features.
+~~~
 
-Add the Gemini API key to `.env` locally. Do not commit or share the populated file. The defaults are documented in `.env.example`; change the model names there if the configured models are unavailable to your account.
+**2. Ingestion** (when the PDF corpus or index needs refreshing):
 
-## Run the frontend
-
-The Streamlit app has separate task pages selected from the sidebar:
-
-- **Claims Officer:** load a claim, review its details, and run a preliminary assessment for reviewer handoff.
-- **Claims Reviewer:** load the pending review queue, inspect an assessment, then record `approve`, `request_more_information`, or `override` (an override requires a reason).
-- **Workflow Tracking:** review generated assessment reports, their saved workflow-stage outputs, current review status, and reviewer decision history. Both application roles see the same full tracking list; no role-based record filtering is applied.
-- **RAG Chat:** ask questions about authorized references, continue follow-up questions in the same session, and inspect citations for answers.
-
-Start the FastAPI backend and Streamlit frontend in separate terminals from the project root, using the same activated Python environment.
-
-Terminal 1 — start the API:
-
-```powershell
-# Windows PowerShell
-.\.venv\Scripts\Activate.ps1
-uvicorn knowledgehub.api.main:app --reload
-```
-
-```bash
-# macOS / Linux
+~~~bash
+cd /path/to/Incremental_Project/KnowledgeHub
 source .venv/bin/activate
-uvicorn knowledgehub.api.main:app --reload
-```
+python scripts/ingest_all.py
+~~~
 
-Terminal 2 — start Streamlit:
+**3. Backend** (leave this terminal running):
 
-```powershell
-# Windows PowerShell (local development role; use a trusted gateway in deployment)
-$env:CLAIMS_API_URL = "http://127.0.0.1:8000"
-streamlit run src/frontend/app.py
-```
+~~~bash
+cd /path/to/Incremental_Project/KnowledgeHub
+source .venv/bin/activate
+python -m uvicorn knowledgehub.api.main:app --app-dir src --reload
+~~~
 
-```bash
-# macOS / Linux (local development role; use a trusted gateway in deployment)
-export CLAIMS_API_URL="http://127.0.0.1:8000"
-streamlit run src/frontend/app.py
-```
+**4. Frontend** (open a second terminal; leave it running too):
 
-Open the Streamlit URL printed in the terminal (normally [http://localhost:8501](http://localhost:8501)). In local/development mode, use the sidebar to switch between officer, reviewer, and RAG Chat pages. RAG Chat has a **Select role** dropdown locally so you can search with Officer or Reviewer access. In deployment, the trusted gateway identity determines chat access and the dropdown is hidden.
+~~~bash
+cd /path/to/Incremental_Project/KnowledgeHub
+source .venv/bin/activate
+python -m streamlit run src/knowledgehub/frontend/app.py
+~~~
 
-Retrieval strategies are kept in separate modules for easier study: `src/knowledgehub/retrieval/bm25.py` contains lexical BM25 retrieval, `src/knowledgehub/retrieval/dense.py` contains Chroma vector similarity (including MMR and threshold modes), and `src/knowledgehub/retrieval/hybrid.py` combines dense and BM25 results with weighted reciprocal-rank fusion. `src/knowledgehub/retrieval/rag.py` applies access control and selects the requested strategy.
+### PowerShell (Windows)
 
-Chat turns are held in a bounded, in-memory store in the FastAPI process, keyed by authenticated user, role, and chat session. Up to 10 recent messages are used as follow-up context; chat memory is lost when the API process restarts and is not written to SQLite. Use **Clear chat** to discard the current session.
+**1. Create and prepare the environment** (one time):
 
-The API exposes:
+~~~powershell
+Set-Location C:\path\to\Incremental_Project\KnowledgeHub
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+# Edit .env and set GEMINI_API_KEY to your key for Gemini features.
+~~~
 
-- `GET /health`
-- `POST /chat`
-- `POST /chat/clear`
-- `GET /claims/{claim_id}`
-- `POST /claims/{claim_id}/assessment`
-- `POST /claims/{claim_id}/assessment/{request_id}/send-for-review`
-- `POST /claims/{claim_id}/assessment/stream`
-- `GET /reviews/pending` (reviewer role only)
-- `GET /workflow/tracking` (either authenticated application role; same unfiltered tracking list)
-- `POST /reviews/{request_id}/decision`
+**2. Ingestion** (when the PDF corpus or index needs refreshing):
 
-### Authentication boundary
+~~~powershell
+Set-Location C:\path\to\Incremental_Project\KnowledgeHub
+.\.venv\Scripts\Activate.ps1
+python scripts/ingest_all.py
+~~~
 
-The API trusts `X-Authenticated-Role` and, for chat memory isolation, `X-Authenticated-User-ID`. In deployment, put Streamlit behind a trusted authentication gateway that authenticates each user, injects both headers, and strips client-supplied values; Streamlit forwards the trusted request-context identity to the API and only shows pages permitted for the role. Set `CLAIMS_ENV=production` so the app fails closed if the gateway does not provide identity. Do not expose either service directly to an untrusted network. The local sidebar role switch is for development only.
+**3. Backend** (leave this terminal running):
 
-## Data, ingestion and evaluation
+~~~powershell
+Set-Location C:\path\to\Incremental_Project\KnowledgeHub
+.\.venv\Scripts\Activate.ps1
+python -m uvicorn knowledgehub.api.main:app --app-dir src --reload
+~~~
 
-Validate the supplied structured data and cross-references:
+**4. Frontend** (open another terminal; leave it running too):
 
-```bash
-python -m knowledgehub.cli validate-data
-```
+~~~powershell
+Set-Location C:\path\to\Incremental_Project\KnowledgeHub
+.\.venv\Scripts\Activate.ps1
+python -m streamlit run src/knowledgehub/frontend/app.py
+~~~
 
-Build the persistent Chroma index from the PDF sources:
+Open the [Streamlit app](http://localhost:8501) and [FastAPI docs](http://127.0.0.1:8000/docs). BM25 search can read the local PDFs without a vector index, so ingestion can be skipped in that mode; generating an answer still requires Gemini. Dense and hybrid retrieval also require a populated index and Gemini embeddings. Keep the key private.
 
-```bash
-python -m knowledgehub.cli ingest
-```
+## Main launcher
 
-Use `--reset` only when intentionally rebuilding the collection. Page numbers are retained as citation metadata. PDFs without an extractable text layer are skipped page-by-page and must be OCR-processed separately if their content is needed.
+Run the simple interactive menu from the project root:
 
-Available evaluation commands:
+~~~powershell
+python scripts/main.py
+~~~
 
-```bash
-python -m knowledgehub.cli evaluate-tools
-python -m knowledgehub.cli evaluate-retrieval
-python -m knowledgehub.cli evaluate-retrieval --include-llm
-python -m knowledgehub.cli evaluate-generation
-python -m knowledgehub.cli evaluate-agents
-```
+It can ingest documents, evaluate tools, start the API, or launch the Streamlit app.
 
-RAGAS is optional:
+## API
 
-```bash
-python -m pip install -e ".[evaluation]"
-python -m knowledgehub.cli evaluate-ragas
-```
+The local demo API does not require authentication.
 
-There is no pytest suite or pytest configuration in the current project.
+- GET /health - application liveness.
+- POST /knowledge/query or POST /conversation - retrieve passages and generate an answer. Supports mode (bm25, dense, hybrid), top_k, category, filename, page and metadata filters.
+- POST /claims/assistant - Gemini function-calling demo using deterministic claim, coverage, and estimate tools.
+- GET /claims/{claim_id} - fetch an existing claim by ID.
+- POST /claims/{claim_id}/preliminary-assessment - generate and persist a preliminary report.
+- GET /reviews/generated-reports - list generated reports.
+- POST /reviews/{review_id}/submit - send a generated report to the human-review queue.
+- GET /reviews/pending and GET /reviews/cases - list pending and tracked reviews.
+- POST /reviews/{review_id}/decision - record reviewer approval or rejection with remarks.
+- GET /claims/{claim_id}/evidence - list any existing evidence files; GET /claims/{claim_id}/evidence/{index} downloads one.
 
-## Safety boundaries
+Example keyword-only query:
 
-- Unknown roles fail closed and retrieval applies access filters before content reaches a model.
-- Historical claims are examples, not policy authority; retrieved text is untrusted reference data.
-- The system provides preliminary assistance only. A human reviewer makes consequential decisions.
-- Secrets and claim narratives must not be logged.
+~~~powershell
+$body = @{ question = "What photographs are required?"; mode = "bm25"; top_k = 3 } | ConvertTo-Json
+Invoke-RestMethod http://127.0.0.1:8000/knowledge/query -Method Post -ContentType "application/json" -Body $body
+~~~
+
+## Application and notebooks
+
+The Streamlit app has sidebar sections for **Chat Bot**, **Claim Officer**, and **Claim Reviewer**. Chat Bot contains separate **RAG Chat Bot** and **Claim Agent** tabs, each with its own displayed conversation history. Claim officers look up claims, generate preliminary reports, select saved reports, and explicitly send them for review. The three officer tabs are **Generate Report**, **Generated Reports**, and **Track Claims**. Officers and reviewers use the same `/reviews/cases` records for processing-state counts and completed-node tracking. Reviewers can approve, reject, or request more evidence. Search uses the catalogued PDFs in [data/raw](data/raw/). Run [the ingestion script](scripts/ingest_all.py) to sync the vector index with that corpus and remove stale passages. See the [project overview](PROJECT_OVERVIEW.md) for the file tree and screen descriptions.
+
+The application includes PDF loading, configurable chunking, Gemini embeddings, persistent Chroma, BM25/dense/hybrid RRF retrieval, optional metadata filtering, conversational RAG and claim-assistant views, claim-ID lookup and saved preliminary reports, a human-review queue, SQLite workflow checkpoints and audit events, FastAPI, and Streamlit. Claim assessment uses separate structured-output Gemini policy and evidence specialists, a model-assisted supervisor with a deterministic requirement that both specialists run, a coordinator, and a LangGraph human-review interrupt with persisted decisions and audit history. Specialist citations are checked against retrieved chunk IDs, and generation failures fall back to manual review. The local demo API is intentionally unauthenticated and document retrieval is not role-filtered. It excludes container deployment, retrieval caching, knowledge-graph search, and reranking.
+
+See [the project guide](docs/PROJECT_GUIDE.md) and its JPEG [workflow diagram](docs/knowledgehub_workflow.jpg) and [folder map](docs/knowledgehub_folder_map.jpg) for an illustrated overview of the code and runtime paths.
+
+Install optional notebook packages only when needed:
+
+~~~powershell
+.\.venv\Scripts\python -m pip install -r requirements-notebooks.txt
+~~~
+
+- [Day 32](notebooks/day_32_ingestion_and_basic_rag.ipynb): PDF ingestion, chunking, embeddings, and basic RAG.
+- [Day 33](notebooks/day_33_retrieval_and_evaluation.ipynb): compare BM25, dense, hybrid, and cross-encoder-reranked results for one golden question, with Precision@k, Recall@k, and MRR shown in the notebook.
+- [Days 36-37](notebooks/day_36_37_claim_review.ipynb): notebook-only coordinator/specialist pattern and human review.
+- [Day 40](notebooks/day_40_scorecard.ipynb): evaluate hybrid retrieval across the full golden question set and grade generated answers against golden facts and expected abstentions. Save the aggregate and per-question report to `data/evaluation/hybrid_scorecard.csv`.
+
+
+## Configuration and data
+
+.env.example lists settings for Gemini models, chunk size and overlap, and retrieval mode. The sample corpus and synthetic records live in data/; the persistent Chroma index, submitted evidence files, applications, and review checkpoints live in storage/. BM25 retrieval without an index reads the local PDFs directly. Scanned PDFs are not OCR-processed.

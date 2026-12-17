@@ -1,1 +1,1 @@
-"""KnowledgeHub component package."""
+"""Deterministic claims tools and knowledge search."""

@@ -1,1 +1,1 @@
-"""KnowledgeHub component package."""
+"""Shared application and business services."""

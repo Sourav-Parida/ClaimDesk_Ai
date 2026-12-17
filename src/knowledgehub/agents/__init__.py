@@ -1,1 +1,1 @@
-"""KnowledgeHub component package."""
+"""Specialist agents and deterministic orchestration for claim assessment."""

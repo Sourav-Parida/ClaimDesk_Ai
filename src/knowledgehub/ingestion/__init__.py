@@ -1,1 +1,1 @@
-"""KnowledgeHub component package."""
+"""Document ingestion and indexing."""

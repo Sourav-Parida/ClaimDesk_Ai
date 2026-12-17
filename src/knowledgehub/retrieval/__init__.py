@@ -1,1 +1,1 @@
-"""KnowledgeHub component package."""
+"""Knowledge retrieval and ranking."""
