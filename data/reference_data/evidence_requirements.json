@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "requirements": [
+    {
+      "requirement_id": "EV-ACCIDENT",
+      "claim_type": "accidental_damage",
+      "required_evidence": [
+        "incident_description",
+        "policy_schedule",
+        "photos"
+      ],
+      "applicable_damage_types": [
+        "front_bumper",
+        "rear_bumper",
+        "windscreen",
+        "rear_door",
+        "side_mirror",
+        "front_fender"
+      ],
+      "condition_note": "A front_photo, photos or close_up_damage_photos record may satisfy the photo evidence group; additional views may be requested after review. Source: SOP-001 and SOP-002."
+    },
+    {
+      "requirement_id": "EV-THEFT",
+      "claim_type": "theft",
+      "required_evidence": [
+        "incident_description",
+        "policy_schedule",
+        "police_report",
+        "keys_information"
+      ],
+      "applicable_damage_types": [
+        "theft"
+      ],
+      "condition_note": "Police report and keys information are required where applicable; missing items are tracked in the claim record. Source: POL-004 and SOP-002."
+    },
+    {
+      "requirement_id": "EV-FIRE",
+      "claim_type": "fire_damage",
+      "required_evidence": [
+        "incident_description",
+        "policy_schedule",
+        "fire_authority_report",
+        "inspection_findings"
+      ],
+      "applicable_damage_types": [
+        "fire",
+        "fire_damage"
+      ],
+      "condition_note": "Cause and supporting authority evidence require investigation. Source: POL-004."
+    },
+    {
+      "requirement_id": "EV-MECHANICAL",
+      "claim_type": "mechanical_damage",
+      "required_evidence": [
+        "incident_description",
+        "policy_schedule",
+        "inspection_note"
+      ],
+      "applicable_damage_types": [
+        "engine_failure",
+        "mechanical_breakdown"
+      ],
+      "condition_note": "Inspection supports cause assessment; standalone mechanical failure must not be treated as accidental damage without supporting facts."
+    },
+    {
+      "requirement_id": "EV-GENERAL",
+      "claim_type": "general_motor_claim",
+      "required_evidence": [
+        "incident_description",
+        "policy_schedule"
+      ],
+      "applicable_damage_types": [],
+      "condition_note": "Baseline registration information. Source: SOP-001."
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "source_groups": [
+    {
+      "source_type": "policy",
+      "count": 6,
+      "folder": "knowledge_base/policies",
+      "required_metadata": [
+        "document_id",
+        "source_type",
+        "title",
+        "effective_date",
+        "expiry_date",
+        "version",
+        "department",
+        "access_level"
+      ]
+    },
+    {
+      "source_type": "sop",
+      "count": 5,
+      "folder": "knowledge_base/procedures",
+      "required_metadata": [
+        "document_id",
+        "source_type",
+        "title",
+        "effective_date",
+        "version",
+        "department",
+        "access_level"
+      ]
+    },
+    {
+      "source_type": "historical_claim",
+      "count": 8,
+      "folder": "knowledge_base/historical_claims",
+      "required_metadata": [
+        "document_id",
+        "source_type",
+        "title",
+        "created_date",
+        "version",
+        "department",
+        "access_level"
+      ]
+    },
+    {
+      "source_type": "internal_guideline",
+      "count": 4,
+      "folder": "knowledge_base/internal_guidelines",
+      "required_metadata": [
+        "document_id",
+        "source_type",
+        "title",
+        "effective_date",
+        "version",
+        "department",
+        "access_level"
+      ]
+    }
+  ],
+  "suggested_access_values": [
+    "shared",
+    "claims_officer",
+    "claims_reviewer"
+  ],
+  "ingestion_guidance": {
+    "primary_corpus": "PDF files only; include internal guideline PDFs. Do not ingest paired TXT mirrors.",
+    "text_mirrors": "TXT files are plain-text inspection and extraction-debugging mirrors. Do not ingest them together with PDFs.",
+    "metadata": "Attach metadata from this manifest or a separately maintained metadata mapping; metadata is not repeated in document bodies.",
+    "historical_claims": "Historical cases are contextual examples only and are not binding policy wording."
+  },
+  "structured_data": {
+    "claims": 10,
+    "policy_schedules": 10,
+    "coverage_rules": 7,
+    "repair_rate_card_scenarios": 9,
+    "evidence_requirement_groups": 5
+  },
+  "evaluation_sets": {
+    "retrieval_golden_questions": 20,
+    "generation_golden_cases": 20,
+    "tool_test_cases": 10,
+    "agent_scenarios": 8
+  }
+}
