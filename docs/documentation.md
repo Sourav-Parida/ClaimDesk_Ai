@@ -68,7 +68,7 @@ Redis, authentication middleware, an external message queue, and a production de
 
 ## System architecture
 
-![Portrait system architecture diagram](diagrams/system_architecture.png){width=5.3in}
+![KnowledgeHub system architecture blueprint](diagrams/system_architecture.png){width=6.2in}
 
 The Streamlit UI calls FastAPI over HTTP. API routes delegate to services, workflow nodes, retrieval code, or deterministic tools. Gemini is used for language-model tasks and embeddings. Source PDFs and synthetic JSON records remain local. Chroma stores the retrieval index; SQLite stores report, review, and workflow history.
 
@@ -136,7 +136,7 @@ The `human_review()` node pauses with a LangGraph interrupt. After the officer s
 
 ## Overall agent workflow
 
-![Portrait claim agent workflow diagram](diagrams/agent_workflow.png){width=5.3in}
+![Claim agent workflow showing deterministic steps, Gemini agents, officer handoff, and human review](diagrams/agent_workflow.png){width=5.3in}
 
 Current claim workflow, in order:
 
@@ -155,7 +155,7 @@ The generated-report stage and the reviewer queue are separate: generating a rep
 
 ## User flow
 
-![Portrait user flow diagram](diagrams/user_flow.png){width=5.3in}
+![KnowledgeHub shared RAG and role-specific claim workflow](diagrams/user_flow.png){width=6.2in}
 
 ### Document question flow
 
@@ -165,15 +165,17 @@ The user asks in the Streamlit Chat Bot. FastAPI applies filters, retrieves chun
 
 The Claim Agent sends the conversation to Gemini with three Python tools: claim lookup, coverage lookup, and repair estimate. Tool execution and validation happen in Python; the assistant can explain the returned facts but should not replace the deterministic results.
 
-![Portrait Claim Agent tool-calling flow](diagrams/claim_agent_tool_flow.png){width=5.3in}
+![Claim Agent tool-calling workflow with deterministic Python tools](diagrams/claim_agent_tool_flow.png){width=6.2in}
 
 ### Officer and reviewer flow
 
-The officer looks up a claim, generates a report, selects it under Generated Reports, and submits it. Reviewers see pending submissions, inspect the report and any uploaded evidence, and record a decision with remarks. Both roles use the `/reviews/cases` backend for tracking statuses and completed graph nodes.
+Both the claims officer and claims reviewer can use the shared Chat Bot for RAG questions, cited source passages, and findings from the project corpus. The KnowledgeHub claim workflow then presents role-specific workspaces: officers look up claims, prepare preliminary reports, submit them for review, and track progress; reviewers inspect submitted reports and evidence, record a decision with remarks, and track the audit history. The roles share the `/reviews/cases` backend for workflow status and completed graph nodes. The diagram shows these shared and role-specific paths; local navigation is a demo, not an authentication boundary.
 
 ## Data flow
 
 ### PDF ingestion to search
+
+![KnowledgeHub RAG pipeline workflow](diagrams/rag_pipeline_workflow.png)
 
 1. `ingestion/loaders.py` reads `data/metadata/document_metadata.json` and loads the referenced PDFs from `data/raw/`.
 2. PDF page text and page/document metadata are retained.
@@ -181,7 +183,7 @@ The officer looks up a claim, generates a report, selects it under Generated Rep
 4. `ingestion/indexer.py` embeds the chunks with Gemini and syncs them into persistent Chroma.
 5. Retrieval filters and ranks the stored chunks. If mode is BM25 and no vector index is supplied, `retrieval/local_pages.py` loads local PDF chunks for keyword ranking instead.
 
-![Portrait PDF chunking and indexing flow](diagrams/chunking_flow.png){width=5.3in}
+![KnowledgeHub PDF ingestion workflow](diagrams/ingestion_workflow.png){width=6.2in}
 
 ### Claim report and review
 

@@ -102,7 +102,7 @@ KnowledgeHub/
 
 ## Frontend: what the user sees
 
-The frontend is a Python [Streamlit application](streamlit_app.py). It calls the [FastAPI backend](src/knowledgehub/api/main.py) over HTTP rather than accessing the index or claim files directly. Sidebar navigation separates the Chat Bot, Claim Officer, and Claim Reviewer. The officer can look up claims, generate and submit reports, and track decisions; reviewers can decide claims and inspect the audit trail. This local demo intentionally has no authentication or reviewer access restrictions.
+The frontend is a Python [Streamlit application](streamlit_app.py). It calls the [FastAPI backend](src/knowledgehub/api/main.py) over HTTP rather than accessing the index or claim files directly. Both the claim officer and claim reviewer can use the shared Chat Bot for RAG conversations and corpus findings, then use their respective claim-workflow modules: officers prepare and submit reports, while reviewers inspect submissions and record decisions. This local demo intentionally has no authentication or reviewer access restrictions.
 
 | Workspace | User action | What appears on screen |
 | --- | --- | --- |

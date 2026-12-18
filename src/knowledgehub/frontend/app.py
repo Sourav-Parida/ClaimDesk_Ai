@@ -231,15 +231,12 @@ def show_tools_used(tool_results):
                 st.markdown(f"- {name}")
 
 
-def show_workflow_tracking(events, current_stage=None, completed_nodes=None):
-    """Render completed graph nodes and the node where this claim currently waits."""
+def show_workflow_tracking(events, current_stage=None):
+    """Render the current workflow stage and recorded audit events."""
     st.markdown("#### Claim workflow tracking")
     current_stage = current_stage or "not_started"
-    completed_nodes = completed_nodes or []
     stage_label = str(current_stage).replace("_", " ").title()
-    st.info(f"**Current stage:** {stage_label}  ·  **Completed nodes:** {len(completed_nodes)}")
-    if completed_nodes:
-        st.caption("Completed: " + " → ".join(node.replace("_", " ").title() for node in completed_nodes))
+    st.info(f"**Current stage:** {stage_label}")
     if not events:
         st.info("No workflow steps have been recorded yet.")
         return
@@ -267,7 +264,7 @@ def show_workflow_tracking(events, current_stage=None, completed_nodes=None):
 
 
 def show_claim_tracking_panel(cases, key_prefix):
-    """Show aggregate processing states and node progress, without claim details."""
+    """Show aggregate processing states and audit access, without claim details."""
     if not cases:
         st.info("No claim records are available yet.")
         return
@@ -298,7 +295,6 @@ def show_claim_tracking_panel(cases, key_prefix):
         "Claim ID": item["claim_id"],
         "Status": labels.get(item.get("status"), str(item.get("status", "unknown")).replace("_", " ").title()),
         "Current stage": str(item.get("current_stage", "unknown")).replace("_", " ").title(),
-        "Completed nodes": len(item.get("completed_nodes", [])),
         "Reviewed": format_timestamp(item.get("reviewed_at")),
     } for item in cases]
     st.dataframe(rows, hide_index=True, width="stretch")
@@ -309,8 +305,7 @@ def show_claim_tracking_panel(cases, key_prefix):
     selected_id = st.selectbox("Select a claim to inspect workflow steps", list(option_labels),
                                format_func=option_labels.get, key=f"{key_prefix}_workflow_selection")
     selected = next(item for item in cases if item["review_id"] == selected_id)
-    show_workflow_tracking(selected.get("audit", []), selected.get("current_stage"),
-                           selected.get("completed_nodes"))
+    show_workflow_tracking(selected.get("audit", []), selected.get("current_stage"))
 
 
 main_section = st.sidebar.radio(
@@ -343,10 +338,15 @@ if main_section == "Chat Bot":
         rag_question = st.chat_input("Ask a question about your documents", key="rag_chat_input")
         if rag_question:
             st.session_state.rag_chat_messages.append({"role": "user", "content": rag_question})
-            result = request("POST", "/conversation", json={
-                "question": rag_question, "mode": "hybrid",
-                "session_id": st.session_state.rag_chat_session_id,
-            })
+            with st.chat_message("user"):
+                st.write(rag_question)
+            with st.chat_message("assistant"):
+                with st.spinner("Searching documents and generating an answer..."):
+                    result = request("POST", "/conversation", json={
+                        "question": rag_question, "mode": "hybrid",
+                        "session_id": st.session_state.rag_chat_session_id,
+                    })
+                show_response(result["answer"])
             st.session_state.rag_chat_messages.append({
                 "role": "assistant", "content": result["answer"],
                 "citations": result.get("citations", []), "tool_results": [],
@@ -362,7 +362,12 @@ if main_section == "Chat Bot":
         claim_question = st.chat_input("Ask about a claim, coverage, or estimate", key="claim_agent_chat_input")
         if claim_question:
             st.session_state.claim_agent_messages.append({"role": "user", "content": claim_question})
-            result = request("POST", "/claims/assistant", json={"question": claim_question})
+            with st.chat_message("user"):
+                st.write(claim_question)
+            with st.chat_message("assistant"):
+                with st.spinner("Checking claim information and preparing an answer..."):
+                    result = request("POST", "/claims/assistant", json={"question": claim_question})
+                show_response(result.get("answer", "No answer was returned."))
             st.session_state.claim_agent_messages.append({
                 "role": "assistant",
                 "content": result.get("answer", "No answer was returned."),
@@ -443,7 +448,7 @@ elif main_section == "Claim Officer":
 
     with tracking_tab:
         st.subheader("Claim Processing Overview")
-        st.caption("See how many claims are at each status, then inspect completed nodes for one record.")
+        st.caption("See how many claims are at each status, then inspect the audit history for one record.")
         if st.button("Refresh claim records", key="officer_refresh_claims") or "claim_tracking_cases" not in st.session_state:
             st.session_state.claim_tracking_cases = request("GET", "/reviews/cases")
         show_claim_tracking_panel(st.session_state.claim_tracking_cases, "officer")
@@ -477,16 +482,28 @@ else:
                     )
             with st.form(f"decision-{review_id}"):
                 reviewer_name = st.text_input("Reviewer name", value="Reviewer", key=f"reviewer-{review_id}")
-                actions = ["approve", "reject", "request_more_information"]
-                action = st.selectbox("Decision", actions, key=f"action-{review_id}",
-                    format_func=lambda value: {
-                        "approve": "Approve",
-                        "reject": "Reject",
-                        "request_more_information": "Need more evidence",
-                    }[value])
                 remarks = st.text_area("Reviewer remarks (required)", key=f"remarks-{review_id}")
-                save_decision = st.form_submit_button("Record decision")
-            if save_decision:
+                approve_col, reject_col, evidence_col = st.columns(3)
+                with approve_col:
+                    approve_decision = st.form_submit_button(
+                        "Approve", type="primary", key=f"approve-{review_id}"
+                    )
+                with reject_col:
+                    reject_decision = st.form_submit_button(
+                        "Reject", key=f"reject-{review_id}"
+                    )
+                with evidence_col:
+                    request_evidence_decision = st.form_submit_button(
+                        "Need more evidence", key=f"more-evidence-{review_id}"
+                    )
+            action = None
+            if approve_decision:
+                action = "approve"
+            elif reject_decision:
+                action = "reject"
+            elif request_evidence_decision:
+                action = "request_more_information"
+            if action:
                 if not remarks.strip():
                     st.error("Enter reviewer remarks before recording the decision.")
                 else:
