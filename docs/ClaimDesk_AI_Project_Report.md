@@ -92,7 +92,7 @@ All project data is synthetic and organized under `data/` into two distinct laye
 
 | Setting | Default Value | Purpose |
 |---|---|---|
-| `GEMINI_CHAT_MODEL` / `GEMINI_MODEL` | `gemini-2.5-flash` | LLM for RAG answers, query rewriting, tool calling & specialist agents. |
+| `GEMINI_CHAT_MODEL` / `GEMINI_MODEL` | `gemini-3.5-flash-lite` | LLM for RAG answers, query rewriting, tool calling & specialist agents. |
 | `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | Embedding model for Chroma vector indexing and dense search. |
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` | `900` / `100` chars | Recursive character text splitter configuration. |
 | `SEARCH_MODE` | `hybrid` | Active retrieval mode (`dense`, `bm25`, or `hybrid`). |
@@ -135,7 +135,7 @@ Compiled via `workflows/claim_graph.py:build_graph(saver=SqliteSaver)` using `St
    - **3 policy chunks** matched to applicable clause IDs.
    - **2 SOP chunks** matched to damage type and required evidence/inspection guidance.
 4. **`calculate_estimate`:** Computes an indicative repair breakdown (`parts + labour × severity multiplier + tax`) in **INR** from `rate_card.json`.
-5. **`supervisor` (LLM-Assisted with Safety Floor):** `select_specialists()` asks Gemini (`SupervisorDecision`, `temperature=0`, `timeout=30s`, `retries=1`) to select specialists. A deterministic safety floor **always enforces both `{"policy", "evidence"}`** even if the model omits one or fails.
+5. **`supervisor` (Deterministic Routing):** `select_specialists()` selects both policy and evidence specialists for every claim without an LLM call. Fixed LangGraph edges run both specialists in parallel.
 6. **Parallel Specialist Fan-Out:**
    - **`policy_specialist` (`PolicySpecialistOutput`):** Interprets deterministic coverage facts alongside retrieved policy excerpts; verifies every cited chunk ID and flags unverified/missing citations as `needs_review`.
    - **`evidence_specialist` (`EvidenceSpecialistOutput`):** Explains evidence handling from SOP excerpts while preserving deterministic present/missing evidence facts unchanged.

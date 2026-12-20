@@ -23,13 +23,9 @@ def build_graph(saver=None):
     graph.add_edge("retrieve_evidence", "calculate_estimate")
     graph.add_edge("calculate_estimate", "supervisor")
 
-    def route_to_specialists(state):
-        # Model routing can request additional work but may not skip either safety specialist.
-        selected = {name for name in state.get("analyses", []) if name in {"policy", "evidence"}}
-        selected.update({"policy", "evidence"})
-        return [f"{name}_specialist" for name in sorted(selected)]
-
-    graph.add_conditional_edges("supervisor", route_to_specialists)
+    # Both specialist reviews are mandatory and run in parallel.
+    graph.add_edge("supervisor", "policy_specialist")
+    graph.add_edge("supervisor", "evidence_specialist")
     graph.add_edge(["policy_specialist", "evidence_specialist"], "coordinator")
     graph.add_edge("coordinator", "prepare_assessment")
     graph.add_edge("prepare_assessment", "human_review")

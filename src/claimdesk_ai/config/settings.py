@@ -11,7 +11,7 @@ STORAGE_DIR = PROJECT_ROOT / "storage"
 
 
 load_dotenv(PROJECT_ROOT / ".env")
-CHAT_MODEL = getenv("GEMINI_CHAT_MODEL") or getenv("GEMINI_MODEL", "gemini-2.5-flash")
+CHAT_MODEL = getenv("GEMINI_CHAT_MODEL") or getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 EMBEDDING_MODEL = getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001")
 CHUNK_SIZE = int(getenv("CHUNK_SIZE", "900"))
 CHUNK_OVERLAP = int(getenv("CHUNK_OVERLAP", "100"))

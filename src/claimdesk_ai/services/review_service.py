@@ -147,7 +147,8 @@ def decide(review_id, decision, reviewer="reviewer"):
         if not before.interrupts:
             raise ValueError("Review is not pending.")
         details = {**decision, "reviewer": reviewer, "timestamp": datetime.now(timezone.utc).isoformat(),
-                   "old_status": before.values["status"]}
+                "old_status": before.values["status"]}
+        
         state = graph.invoke(Command(resume=details), config)
         record_audit_event(db, run, "completed", **details, new_status=state["status"])
         return {"review_id": review_id, **state}
