@@ -1,17 +1,17 @@
-# KnowledgeHub
+# ClaimDesk AI
 
 A local FastAPI and Streamlit demo for searching synthetic motor-insurance documents, answering from cited passages, and preparing claims for human review. Claim outcomes are preliminary; the application does not settle claims.
 
 ## Setup and run
 
-Python 3.10 or newer is supported. Run commands from this project root (the directory containing `requirements.txt`). Use one terminal for ingestion when needed, then keep two terminals running for the backend and frontend. The frontend is the Streamlit UI in `src/knowledgehub/frontend/app.py`; `streamlit_app.py` remains as a compatibility launcher.
+Python 3.10 or newer is supported. Run commands from this project root (the directory containing `requirements.txt`). Use one terminal for ingestion when needed, then keep two terminals running for the backend and frontend. The frontend is the Streamlit UI in `src/claimdesk_ai/frontend/app.py`; `streamlit_app.py` remains as a compatibility launcher.
 
 ### Bash (Linux/macOS/Git Bash)
 
 **1. Create and prepare the environment** (one time):
 
 ~~~bash
-cd /path/to/Incremental_Project/KnowledgeHub
+cd /path/to/Incremental_Project/ClaimDesk_AI
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
@@ -23,7 +23,7 @@ cp .env.example .env
 **2. Ingestion** (when the PDF corpus or index needs refreshing):
 
 ~~~bash
-cd /path/to/Incremental_Project/KnowledgeHub
+cd /path/to/Incremental_Project/ClaimDesk_AI
 source .venv/bin/activate
 python scripts/ingest_all.py
 ~~~
@@ -31,17 +31,17 @@ python scripts/ingest_all.py
 **3. Backend** (leave this terminal running):
 
 ~~~bash
-cd /path/to/Incremental_Project/KnowledgeHub
+cd /path/to/Incremental_Project/ClaimDesk_AI
 source .venv/bin/activate
-python -m uvicorn knowledgehub.api.main:app --app-dir src --reload
+python -m uvicorn claimdesk_ai.api.main:app --app-dir src --reload
 ~~~
 
 **4. Frontend** (open a second terminal; leave it running too):
 
 ~~~bash
-cd /path/to/Incremental_Project/KnowledgeHub
+cd /path/to/Incremental_Project/ClaimDesk_AI
 source .venv/bin/activate
-python -m streamlit run src/knowledgehub/frontend/app.py
+python -m streamlit run src/claimdesk_ai/frontend/app.py
 ~~~
 
 ### PowerShell (Windows)
@@ -49,7 +49,7 @@ python -m streamlit run src/knowledgehub/frontend/app.py
 **1. Create and prepare the environment** (one time):
 
 ~~~powershell
-Set-Location C:\path\to\Incremental_Project\KnowledgeHub
+Set-Location C:\path\to\Incremental_Project\ClaimDesk_AI
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -61,7 +61,7 @@ Copy-Item .env.example .env
 **2. Ingestion** (when the PDF corpus or index needs refreshing):
 
 ~~~powershell
-Set-Location C:\path\to\Incremental_Project\KnowledgeHub
+Set-Location C:\path\to\Incremental_Project\ClaimDesk_AI
 .\.venv\Scripts\Activate.ps1
 python scripts/ingest_all.py
 ~~~
@@ -69,17 +69,17 @@ python scripts/ingest_all.py
 **3. Backend** (leave this terminal running):
 
 ~~~powershell
-Set-Location C:\path\to\Incremental_Project\KnowledgeHub
+Set-Location C:\path\to\Incremental_Project\ClaimDesk_AI
 .\.venv\Scripts\Activate.ps1
-python -m uvicorn knowledgehub.api.main:app --app-dir src --reload
+python -m uvicorn claimdesk_ai.api.main:app --app-dir src --reload
 ~~~
 
 **4. Frontend** (open another terminal; leave it running too):
 
 ~~~powershell
-Set-Location C:\path\to\Incremental_Project\KnowledgeHub
+Set-Location C:\path\to\Incremental_Project\ClaimDesk_AI
 .\.venv\Scripts\Activate.ps1
-python -m streamlit run src/knowledgehub/frontend/app.py
+python -m streamlit run src/claimdesk_ai/frontend/app.py
 ~~~
 
 Open the [Streamlit app](http://localhost:8501) and [FastAPI docs](http://127.0.0.1:8000/docs). BM25 search can read the local PDFs without a vector index, so ingestion can be skipped in that mode; generating an answer still requires Gemini. Dense and hybrid retrieval also require a populated index and Gemini embeddings. Keep the key private.
@@ -122,7 +122,7 @@ The Streamlit app has sidebar sections for **Chat Bot**, **Claim Officer**, and 
 
 The application includes PDF loading, configurable chunking, Gemini embeddings, persistent Chroma, BM25/dense/hybrid RRF retrieval, optional metadata filtering, conversational RAG and claim-assistant views, claim-ID lookup and saved preliminary reports, a human-review queue, SQLite workflow checkpoints and audit events, FastAPI, and Streamlit. Claim assessment uses separate structured-output Gemini policy and evidence specialists, a model-assisted supervisor with a deterministic requirement that both specialists run, a coordinator, and a LangGraph human-review interrupt with persisted decisions and audit history. Specialist citations are checked against retrieved chunk IDs, and generation failures fall back to manual review. The local demo API is intentionally unauthenticated and document retrieval is not role-filtered. It excludes container deployment, retrieval caching, knowledge-graph search, and reranking.
 
-See [the project guide](docs/PROJECT_GUIDE.md) and its JPEG [workflow diagram](docs/knowledgehub_workflow.jpg) and [folder map](docs/knowledgehub_folder_map.jpg) for an illustrated overview of the code and runtime paths.
+See [the project guide](docs/PROJECT_GUIDE.md) and its JPEG [workflow diagram](docs/claimdesk_ai_workflow.jpg) and [folder map](docs/claimdesk_ai_folder_map.jpg) for an illustrated overview of the code and runtime paths.
 
 Install optional notebook packages only when needed:
 

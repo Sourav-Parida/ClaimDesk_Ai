@@ -1,6 +1,6 @@
-# KnowledgeHub Synthetic Data Pack
+# ClaimDesk AI Synthetic Data Pack
 
-This pack supplies the source material and structured records needed for the nine-day KnowledgeHub RAG + Agents project.
+This pack supplies the source material and structured records needed for the nine-day ClaimDesk AI RAG + Agents project.
 
 ## Contents
 

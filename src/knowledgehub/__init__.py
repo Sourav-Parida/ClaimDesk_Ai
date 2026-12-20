@@ -1,1 +1,0 @@
-"""KnowledgeHub application package."""

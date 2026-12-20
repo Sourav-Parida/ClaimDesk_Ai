@@ -6,8 +6,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from knowledgehub.config.settings import STORAGE_DIR
-from knowledgehub.evaluation.evaluate_tools import evaluate_tool_selection
+from claimdesk_ai.config.settings import STORAGE_DIR
+from claimdesk_ai.evaluation.evaluate_tools import evaluate_tool_selection
 
 
 if __name__ == "__main__":

@@ -1,12 +1,12 @@
 ---
-title: KnowledgeHub Project Guide
+title: ClaimDesk AI Project Guide
 subtitle: A plain-language guide to the current application
 date: 18 December 2026
 ---
 
 ## Purpose and quick summary
 
-KnowledgeHub is a local learning application for motor-insurance claim support. It brings document search, claim tools, a multi-agent assessment graph, and human review into one small Python project. Its main promise is assistance: it gathers source material and prepares preliminary findings, but it does not settle a claim.
+ClaimDesk AI is a local learning application for motor-insurance claim support. It brings document search, claim tools, a multi-agent assessment graph, and human review into one small Python project. Its main promise is assistance: it gathers source material and prepares preliminary findings, but it does not settle a claim.
 
 The project has two user-facing work areas:
 
@@ -23,7 +23,7 @@ Claim officers need to locate policy wording and operating procedures, check str
 
 ### Project solution
 
-KnowledgeHub combines retrieval with ordinary Python business rules. Document questions use retrieved passages and citations. Claim assessment loads a sample claim, checks coverage with deterministic code, gathers policy and SOP passages, calculates an indicative estimate, and asks two specialists to explain the relevant evidence. LangGraph assembles a report and pauses for a human reviewer. Human approval, rejection, or a request for more evidence is stored as an audit event.
+ClaimDesk AI combines retrieval with ordinary Python business rules. Document questions use retrieved passages and citations. Claim assessment loads a sample claim, checks coverage with deterministic code, gathers policy and SOP passages, calculates an indicative estimate, and asks two specialists to explain the relevant evidence. LangGraph assembles a report and pauses for a human reviewer. Human approval, rejection, or a request for more evidence is stored as an audit event.
 
 ### Decision boundary
 
@@ -68,14 +68,14 @@ Redis, authentication middleware, an external message queue, and a production de
 
 ## System architecture
 
-![KnowledgeHub system architecture blueprint](diagrams/system_architecture.png){width=6.2in}
+![ClaimDesk AI system architecture blueprint](diagrams/system_architecture.png){width=6.2in}
 
 The Streamlit UI calls FastAPI over HTTP. API routes delegate to services, workflow nodes, retrieval code, or deterministic tools. Gemini is used for language-model tasks and embeddings. Source PDFs and synthetic JSON records remain local. Chroma stores the retrieval index; SQLite stores report, review, and workflow history.
 
 ### Main code boundaries
 
-- **Frontend:** `src/knowledgehub/frontend/app.py` contains the Streamlit screens and calls the API.
-- **API:** `src/knowledgehub/api/main.py` creates FastAPI and includes the knowledge, claims, and reviews routes.
+- **Frontend:** `src/claimdesk_ai/frontend/app.py` contains the Streamlit screens and calls the API.
+- **API:** `src/claimdesk_ai/api/main.py` creates FastAPI and includes the knowledge, claims, and reviews routes.
 - **Services:** `rag_service.py`, `claim_assistant.py`, `evaluation.py`, and `review_service.py` coordinate larger operations.
 - **Workflow:** `workflows/claim_graph.py` declares the graph; `nodes.py` implements each step; `state.py` defines graph state.
 - **Agents:** `agents/supervisor.py`, `policy_specialist.py`, and `evidence_specialist.py` implement the supervisor and two specialists.
@@ -85,7 +85,7 @@ The Streamlit UI calls FastAPI over HTTP. API routes delegate to services, workf
 ## Folder structure
 
 ```text
-KnowledgeHub/
+ClaimDesk AI/
 ├── data/
 │   ├── raw/                 # Policy, SOP, and historical-claim PDFs
 │   ├── metadata/            # Document catalog and dataset manifest
@@ -95,7 +95,7 @@ KnowledgeHub/
 ├── docs/                    # Project guide and diagrams
 ├── notebooks/               # Incremental RAG, claims, and evaluation examples
 ├── scripts/                 # Launcher, ingestion, tool evaluation, diagram generator
-├── src/knowledgehub/
+├── src/claimdesk_ai/
 │   ├── agents/              # Supervisor and policy/evidence specialists
 │   ├── api/routes/          # Knowledge, claim, and review HTTP endpoints
 │   ├── config/              # Environment and model settings
@@ -155,7 +155,7 @@ The generated-report stage and the reviewer queue are separate: generating a rep
 
 ## User flow
 
-![KnowledgeHub shared RAG and role-specific claim workflow](diagrams/user_flow.png){width=6.2in}
+![ClaimDesk AI shared RAG and role-specific claim workflow](diagrams/user_flow.png){width=6.2in}
 
 ### Document question flow
 
@@ -169,13 +169,13 @@ The Claim Agent sends the conversation to Gemini with three Python tools: claim 
 
 ### Officer and reviewer flow
 
-Both the claims officer and claims reviewer can use the shared Chat Bot for RAG questions, cited source passages, and findings from the project corpus. The KnowledgeHub claim workflow then presents role-specific workspaces: officers look up claims, prepare preliminary reports, submit them for review, and track progress; reviewers inspect submitted reports and evidence, record a decision with remarks, and track the audit history. The roles share the `/reviews/cases` backend for workflow status and completed graph nodes. The diagram shows these shared and role-specific paths; local navigation is a demo, not an authentication boundary.
+Both the claims officer and claims reviewer can use the shared Chat Bot for RAG questions, cited source passages, and findings from the project corpus. The ClaimDesk AI claim workflow then presents role-specific workspaces: officers look up claims, prepare preliminary reports, submit them for review, and track progress; reviewers inspect submitted reports and evidence, record a decision with remarks, and track the audit history. The roles share the `/reviews/cases` backend for workflow status and completed graph nodes. The diagram shows these shared and role-specific paths; local navigation is a demo, not an authentication boundary.
 
 ## Data flow
 
 ### PDF ingestion to search
 
-![KnowledgeHub RAG pipeline workflow](diagrams/rag_pipeline_workflow.png)
+![ClaimDesk AI RAG pipeline workflow](diagrams/rag_pipeline_workflow.png)
 
 1. `ingestion/loaders.py` reads `data/metadata/document_metadata.json` and loads the referenced PDFs from `data/raw/`.
 2. PDF page text and page/document metadata are retained.
@@ -183,7 +183,7 @@ Both the claims officer and claims reviewer can use the shared Chat Bot for RAG 
 4. `ingestion/indexer.py` embeds the chunks with Gemini and syncs them into persistent Chroma.
 5. Retrieval filters and ranks the stored chunks. If mode is BM25 and no vector index is supplied, `retrieval/local_pages.py` loads local PDF chunks for keyword ranking instead.
 
-![KnowledgeHub PDF ingestion workflow](diagrams/ingestion_workflow.png){width=6.2in}
+![ClaimDesk AI PDF ingestion workflow](diagrams/ingestion_workflow.png){width=6.2in}
 
 ### Claim report and review
 
@@ -224,13 +224,13 @@ python scripts/ingest_all.py
 **Step 4 - Start the API in one terminal**
 
 ```powershell
-python -m uvicorn knowledgehub.api.main:app --app-dir src --reload
+python -m uvicorn claimdesk_ai.api.main:app --app-dir src --reload
 ```
 
 **Step 5 - Start the Streamlit interface in another terminal**
 
 ```powershell
-python -m streamlit run src/knowledgehub/frontend/app.py
+python -m streamlit run src/claimdesk_ai/frontend/app.py
 ```
 
 Open `http://localhost:8501`. API documentation is at `http://127.0.0.1:8000/docs`.
@@ -302,7 +302,7 @@ These are proposals, not current features:
 
 | Slide | Title | What to explain / show |
 | --- | --- | --- |
-| 1 | KnowledgeHub in one minute | Internal motor-claims support prototype; preliminary assessment only. |
+| 1 | ClaimDesk AI in one minute | Internal motor-claims support prototype; preliminary assessment only. |
 | 2 | The problem | Policy, SOP, claim, and estimate facts are spread across documents and structured records. |
 | 3 | Users and scope | Officer and reviewer roles; explain that claimant access and automated settlement are out of scope. |
 | 4 | Data behind the demo | Show the 19 PDFs, synthetic claim/policy/rate data, and evaluation fixtures. |

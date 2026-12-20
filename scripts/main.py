@@ -1,4 +1,4 @@
-"""Simple interactive launcher for common KnowledgeHub tasks."""
+"""Simple interactive launcher for common ClaimDesk AI tasks."""
 
 import subprocess
 import sys
@@ -11,10 +11,10 @@ sys.path.insert(0, str(SRC_DIR))
 
 
 def ingest():
-    from knowledgehub.ingestion.chunking import chunk_documents
-    from knowledgehub.ingestion.indexer import open_vector_store, sync_index
-    from knowledgehub.ingestion.loaders import load_documents
-    from knowledgehub.config.settings import DATA_DIR
+    from claimdesk_ai.ingestion.chunking import chunk_documents
+    from claimdesk_ai.ingestion.indexer import open_vector_store, sync_index
+    from claimdesk_ai.ingestion.loaders import load_documents
+    from claimdesk_ai.config.settings import DATA_DIR
 
     chunks = chunk_documents(load_documents(DATA_DIR))
     removed = sync_index(open_vector_store(), chunks)
@@ -23,7 +23,7 @@ def ingest():
 
 def main():
     while True:
-        print("\nKnowledgeHub")
+        print("\nClaimDesk AI")
         print("1. Ingest documents")
         print("2. Evaluate tools")
         print("3. Start API")
@@ -38,11 +38,11 @@ def main():
                 cwd=PROJECT_ROOT, check=True)
         elif choice == "3":
             import uvicorn
-            uvicorn.run("knowledgehub.api.main:app", host="127.0.0.1", port=8000,
+            uvicorn.run("claimdesk_ai.api.main:app", host="127.0.0.1", port=8000,
                         app_dir=str(SRC_DIR), reload=False)
         elif choice == "4":
             subprocess.run([sys.executable, "-m", "streamlit", "run",
-                            str(SRC_DIR / "knowledgehub" / "frontend" / "app.py")],
+                            str(SRC_DIR / "claimdesk_ai" / "frontend" / "app.py")],
                            cwd=PROJECT_ROOT, check=True)
         elif choice == "0":
             break
