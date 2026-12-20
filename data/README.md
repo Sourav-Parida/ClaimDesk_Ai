@@ -7,7 +7,7 @@ This pack supplies the source material and structured records needed for the nin
 - `raw/policies/`: 6 policy PDFs and matching TXT mirrors.
 - `raw/sops/`: 5 SOP PDFs and matching TXT mirrors.
 - `raw/historical_claims/`: 8 historical case PDFs and matching TXT mirrors.
-- `synthetic_db/claims.json`: 10 synthetic claim records.
+- `synthetic_db/claims.json`: synthetic claim records, including favorable review cases CLM-1011 to CLM-1013.
 - `synthetic_db/policies.json`: matching synthetic policy schedule records.
 - `synthetic_db/rate_card.json`: deterministic repair estimate rates.
 - `synthetic_db/coverage_rules.json`: sample deterministic coverage decision rules.
@@ -33,6 +33,7 @@ This pack supplies the source material and structured records needed for the nin
 - `CLM-1008` is a theft case missing key documents.
 - `CLM-1009` describes standalone engine failure without an accidental event.
 - `CLM-1010` is a fire case with incomplete supporting evidence.
+- `CLM-1011` to `CLM-1013` have active comprehensive policies, recorded inspection findings, and no listed missing evidence. They still require human review and are not automatically approved.
 
 The policy tool should return `needs_review` when evidence is incomplete or a case is ambiguous. Never automatically approve, reject or settle a claim. The human-review stage is mandatory.
 

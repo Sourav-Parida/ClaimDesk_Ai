@@ -4,14 +4,14 @@ A local FastAPI and Streamlit demo for searching synthetic motor-insurance docum
 
 ## Setup and run
 
-Python 3.10 or newer is supported. Run commands from this project root (the directory containing `requirements.txt`). Use one terminal for ingestion when needed, then keep two terminals running for the backend and frontend. The frontend is the Streamlit UI in `src/claimdesk_ai/frontend/app.py`; `streamlit_app.py` remains as a compatibility launcher.
+Python 3.10 or newer is supported. Run commands from this project root (the directory containing `requirements.txt`). Use one terminal for ingestion when needed, then keep two terminals running for the backend and frontend. The Streamlit entry point is `frontend/app.py`.
 
 ### Bash (Linux/macOS/Git Bash)
 
 **1. Create and prepare the environment** (one time):
 
 ~~~bash
-cd /path/to/Incremental_Project/ClaimDesk_AI
+cd /path/to/ClaimDesk_Ai
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
@@ -23,7 +23,7 @@ cp .env.example .env
 **2. Ingestion** (when the PDF corpus or index needs refreshing):
 
 ~~~bash
-cd /path/to/Incremental_Project/ClaimDesk_AI
+cd /path/to/ClaimDesk_Ai
 source .venv/bin/activate
 python scripts/ingest_all.py
 ~~~
@@ -31,7 +31,7 @@ python scripts/ingest_all.py
 **3. Backend** (leave this terminal running):
 
 ~~~bash
-cd /path/to/Incremental_Project/ClaimDesk_AI
+cd /path/to/ClaimDesk_Ai
 source .venv/bin/activate
 python -m uvicorn claimdesk_ai.api.main:app --app-dir src --reload
 ~~~
@@ -39,9 +39,9 @@ python -m uvicorn claimdesk_ai.api.main:app --app-dir src --reload
 **4. Frontend** (open a second terminal; leave it running too):
 
 ~~~bash
-cd /path/to/Incremental_Project/ClaimDesk_AI
+cd /path/to/ClaimDesk_Ai
 source .venv/bin/activate
-python -m streamlit run src/claimdesk_ai/frontend/app.py
+python -m streamlit run frontend/app.py
 ~~~
 
 ### PowerShell (Windows)
@@ -49,7 +49,7 @@ python -m streamlit run src/claimdesk_ai/frontend/app.py
 **1. Create and prepare the environment** (one time):
 
 ~~~powershell
-Set-Location C:\path\to\Incremental_Project\ClaimDesk_AI
+Set-Location C:\path\to\ClaimDesk_Ai
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -61,7 +61,7 @@ Copy-Item .env.example .env
 **2. Ingestion** (when the PDF corpus or index needs refreshing):
 
 ~~~powershell
-Set-Location C:\path\to\Incremental_Project\ClaimDesk_AI
+Set-Location C:\path\to\ClaimDesk_Ai
 .\.venv\Scripts\Activate.ps1
 python scripts/ingest_all.py
 ~~~
@@ -69,7 +69,7 @@ python scripts/ingest_all.py
 **3. Backend** (leave this terminal running):
 
 ~~~powershell
-Set-Location C:\path\to\Incremental_Project\ClaimDesk_AI
+Set-Location C:\path\to\ClaimDesk_Ai
 .\.venv\Scripts\Activate.ps1
 python -m uvicorn claimdesk_ai.api.main:app --app-dir src --reload
 ~~~
@@ -77,12 +77,14 @@ python -m uvicorn claimdesk_ai.api.main:app --app-dir src --reload
 **4. Frontend** (open another terminal; leave it running too):
 
 ~~~powershell
-Set-Location C:\path\to\Incremental_Project\ClaimDesk_AI
+Set-Location C:\path\to\ClaimDesk_Ai
 .\.venv\Scripts\Activate.ps1
 python -m streamlit run frontend/app.py
 ~~~
 
-Open the [Streamlit app](http://localhost:8501) and [FastAPI docs](http://127.0.0.1:8000/docs). BM25 search can read the local PDFs without a vector index, so ingestion can be skipped in that mode; generating an answer still requires Gemini. Dense and hybrid retrieval also require a populated index and Gemini embeddings. Keep the key private.
+Open the [Streamlit app](http://localhost:8501) and [FastAPI docs](http://127.0.0.1:8000/docs). BM25 search can read the local PDFs without a vector index, so ingestion can be skipped when `SEARCH_MODE=bm25`; Gemini is still needed for generated answers and specialist analysis. Dense and hybrid retrieval require a populated index and Gemini embeddings. Set `GEMINI_API_KEY` in `.env` and keep the key private.
+
+After pulling or making backend changes, restart the API (or let `uvicorn --reload` restart it). Refresh the Streamlit page; restart Streamlit if its configuration changes. No new dependencies or re-ingestion are required for the specialist recommendation and UI changes alone. Existing reports are saved snapshots: generate a **new** report to see the new behavior. Structured claim and policy JSON files are read by the tools directly; they are not part of the PDF index.
 
 ## Main launcher
 
@@ -117,11 +119,30 @@ Invoke-RestMethod http://127.0.0.1:8000/knowledge/query -Method Post -ContentTyp
 
 ## Application and notebooks
 
-The Streamlit app has sidebar sections for **Chat Bot**, **Claim Officer**, and **Claim Reviewer**. Chat Bot contains separate **RAG Chat Bot** and **Claim Agent** tabs, each with its own displayed conversation history. Claim officers look up claims, generate preliminary reports, select saved reports, and explicitly send them for review. The three officer tabs are **Generate Report**, **Generated Reports**, and **Track Claims**. Officers and reviewers use the same `/reviews/cases` records for processing-state counts and completed-node tracking. Reviewers can approve, reject, or request more evidence. Search uses the catalogued PDFs in [data/raw](data/raw/). Run [the ingestion script](scripts/ingest_all.py) to sync the vector index with that corpus and remove stale passages. See the [project overview](PROJECT_OVERVIEW.md) for the file tree and screen descriptions.
+The Streamlit app has sidebar sections for **Chat Bot**, **Claim Officer**, and **Claim Reviewer**. Chat Bot contains separate **RAG Chat Bot** and **Claim Agent** tabs, each with its own displayed conversation history. Claim officers look up claims, generate preliminary reports, select saved reports, and explicitly send them for review. The three officer tabs are **Generate Report**, **Generated Reports**, and **Track Claims**. Officers and reviewers use the same `/reviews/cases` records for processing-state counts and completed-node tracking. Reviewers can approve, reject, or request more evidence. Search uses the catalogued PDFs in [data/raw](data/raw/). Run [the ingestion script](scripts/ingest_all.py) to sync the vector index with that corpus and remove stale passages.
 
 The application includes PDF loading, configurable chunking, Gemini embeddings, persistent Chroma, BM25/dense/hybrid RRF retrieval, optional metadata filtering, conversational RAG and claim-assistant views, claim-ID lookup and saved preliminary reports, a human-review queue, SQLite workflow checkpoints and audit events, FastAPI, and Streamlit. Claim assessment uses separate structured-output Gemini policy and evidence specialists, a deterministic supervisor that routes every claim to both specialists, a coordinator, and a LangGraph human-review interrupt with persisted decisions and audit history. Specialist citations are checked against retrieved chunk IDs, and generation failures fall back to manual review. The local demo API is intentionally unauthenticated and document retrieval is not role-filtered. It excludes container deployment, retrieval caching, knowledge-graph search, and reranking.
 
-See [the project guide](docs/PROJECT_GUIDE.md) and its JPEG [workflow diagram](docs/claimdesk_ai_workflow.jpg) and [folder map](docs/claimdesk_ai_folder_map.jpg) for an illustrated overview of the code and runtime paths.
+See the [project report](docs/ClaimDesk_AI_Project_Report.md) and [diagrams](docs/diagrams/) for an overview of the code and workflows.
+
+### Assessment recommendations
+
+The report displays the policy and evidence lookup results separately from the two specialist findings. Each specialist returns a structured recommendation, summary, findings, and citations. The coordinator combines their recommendation codes and retains the individual reasons and citations for the frontend.
+
+When both specialists complete successfully, the coordinator returns `ready_for_human_review_Can_be_approved` if both say `no_issue`, or if one says `needs_review_manually` and the other says `no_issue`. Two manual-review findings, missing information, inactive policy or uncovered-damage findings remain flagged. Missing, failed, or unrecognized specialist output falls back to manual review. The combined recommendation is **preliminary**: even a case labelled `Can_be_approved` must be submitted to a human reviewer, who makes the decision and records remarks.
+
+The coverage lookup currently returns `needs_review` or `not_covered`; it does not confirm coverage as `covered`. In particular, the accidental own-damage rule calls for inspection and exclusion checks. Favorable synthetic cases CLM-1011, CLM-1012, and CLM-1013 have active comprehensive policies and no listed missing evidence, but their specialist recommendations can still require review. An empty missing-evidence list does not verify the actual documents or photographs.
+
+### Run targeted tests
+
+From the project root with the environment activated:
+
+~~~powershell
+$env:PYTHONPATH = "src"
+python -m unittest discover -s tests -v
+~~~
+
+On Bash, use `PYTHONPATH=src python -m unittest discover -s tests -v`. These tests use mocked specialist responses; they do not verify a live Gemini assessment.
 
 Install optional notebook packages only when needed:
 
@@ -137,4 +158,6 @@ Install optional notebook packages only when needed:
 
 ## Configuration and data
 
-.env.example lists settings for Gemini models, chunk size and overlap, and retrieval mode. The sample corpus and synthetic records live in data/; the persistent Chroma index and review checkpoints live in storage/. BM25 retrieval without an index reads the local PDFs directly. Scanned PDFs are not OCR-processed.
+.env.example lists settings for Gemini models, chunk size and overlap, and retrieval mode. The frontend defaults to `http://127.0.0.1:8000`; set `CLAIMDESK_AI_API_URL` in the frontend process environment if the API runs elsewhere. The Streamlit theme is configured in [.streamlit/config.toml](.streamlit/config.toml), with custom styling in [frontend/styles.css](frontend/styles.css).
+
+The sample corpus and synthetic records live in [data/](data/); the persistent Chroma index and SQLite review checkpoints and audit events live in `storage/`. BM25 retrieval without an index reads the local PDFs directly. Scanned PDFs are not OCR-processed.
