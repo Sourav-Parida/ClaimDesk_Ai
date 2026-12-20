@@ -6,17 +6,8 @@ from claimdesk_ai.config.settings import DATA_DIR
 from claimdesk_ai.schemas.tools import ClaimDetailsRequest
 
 def get_claim_details(claim_id: str) -> dict:
-    """Read a submitted application first, then fall back to the sample claim set."""
-    # Import lazily: review_service compiles the graph, whose nodes import this module.
-    # A module-level import here would create a claims -> review_service -> graph -> claims cycle.
-    from claimdesk_ai.services.review_service import application_claim
-
+    """Read an authoritative claim record from the synthetic claims file."""
     request = ClaimDetailsRequest(claim_id=claim_id)
-
-    application = application_claim(request.claim_id)
-    if application:
-        return {"ok": True, "claim": application}
-
     claims = json.loads((DATA_DIR / "synthetic_db/claims.json").read_text(encoding="utf-8"))
 
     for claim in claims:

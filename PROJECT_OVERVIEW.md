@@ -74,8 +74,7 @@ ClaimDesk_AI/
 │   └── README.md
 ├── storage/
 │   ├── basic_rag/              Application search index (generated)
-│   ├── reviews.sqlite          Claim applications, review events, and LangGraph checkpoints (generated)
-│   └── claim_evidence/         Uploaded claim evidence (generated)
+│   └── reviews.sqlite          Review events and LangGraph checkpoints (generated)
 ├── scripts/
 │   ├── evaluate.py             Day 40 evaluation scorecards (CSV)
 │   └── ingest_all.py           Build or refresh the Chroma index
@@ -94,11 +93,11 @@ ClaimDesk_AI/
 | --- | --- | --- |
 | Prepare documents for search | The [ingestion code](src/claimdesk_ai/ingestion/) reads PDF pages, divides them into overlapping passages, and preserves source and page metadata. For vector search, it embeds the passages with Gemini and stores them in Chroma. | Searchable passages that can be traced back to a PDF page. |
 | Answer a document question | The [retriever](src/claimdesk_ai/retrieval/retriever.py) uses BM25 for keyword matches, dense search for similarity in meaning, or hybrid search to combine the rankings. Optional metadata filters can narrow searches; retrieval does not filter documents by user role. The local API has no authentication. | Matching passages alone, or a generated answer with source and page citations. Client-generated session IDs support follow-up questions. |
-| Look up a claim | The Claim Officer fetches an existing record by claim ID from stored applications or the synthetic sample set. | Claim details, without creating a new claim application. |
+| Look up a claim | The Claim Officer fetches an existing record by claim ID from the synthetic sample set. | Claim details, without creating a new claim application. |
 | Prepare a claim assessment | The [claim workflow](src/claimdesk_ai/workflows/claim_graph.py) checks policy coverage on the incident date, retrieves policy and SOP evidence, and calculates a preliminary repair estimate. The report is persisted with its workflow checkpoints and events in SQLite. | A saved report showing coverage, supporting passages, evidence present or missing, an estimate, and a recommendation. |
 | Submit and review a claim | The Claim Officer submits a saved report to the reviewer queue. The [review routes](src/claimdesk_ai/api/routes/reviews.py) accept reviewer approval or rejection with remarks. These local demo endpoints are intentionally unauthenticated. | A recorded decision, updated review status, and audit history. |
 | Provide claim assistance | The [claim assistant](src/claimdesk_ai/services/claim_assistant.py) uses Gemini to call Python tools for sample or submitted claim facts, coverage, and estimates. | A tool-assisted response in the AI Assistance tab. |
-| Compare retrieval and evaluate quality | Day 33 compares BM25, dense, hybrid, and notebook-only cross-encoder reranking on one selected golden question, displaying Precision@k, Recall@k, and MRR. Day 40 uses separate modules in [claimdesk_ai/evaluation](src/claimdesk_ai/evaluation/) for retrieval, generation/LLM-as-judge, optional RAGAS, tools, agents, and CSV report export. | The [Day 40 notebook](notebooks/day_40_scorecard.ipynb) writes timestamped aggregate and per-case CSV reports to `data/evaluation/`. |
+| Compare retrieval and evaluate quality | Day 33 compares BM25, dense, hybrid, and notebook-only cross-encoder reranking on one selected golden question, displaying Precision@k, Recall@k, and MRR. Day 40 uses separate modules in [claimdesk_ai/evaluation](src/claimdesk_ai/evaluation/) for retrieval, RAGAS-based answer evaluation, tools, agents, and CSV report export. | The [Day 40 notebook](notebooks/day_40_scorecard.ipynb) writes timestamped aggregate and per-case CSV reports to `data/evaluation/`. |
 
 ## Frontend: what the user sees
 

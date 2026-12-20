@@ -71,10 +71,7 @@ html, body, [class*="css"], .stApp {
 }
 
 /* Minimal chrome: hide footer & rainbow decoration, keep sidebar toggle intact */
-#MainMenu, footer, [data-testid="stDecoration"] {
-    visibility: hidden;
-    display: none;
-}
+
 
 header[data-testid="stHeader"] {
     background: rgba(248, 250, 252, 0.82);
@@ -1110,7 +1107,6 @@ def show_claim_details(claim):
     for field, label, chip_class in (
         ("evidence_present", "Evidence available", "kh-chip kh-chip--green"),
         ("evidence_missing", "Evidence still needed", "kh-chip kh-chip--amber"),
-        ("evidence_files", "Uploaded files", "kh-chip kh-chip--blue"),
     ):
         values = claim.get(field) or []
         if values:
@@ -1950,27 +1946,6 @@ else:
             show_claim_details(selected.get("claim") or {})
             show_assessment(selected.get("report"))
 
-            evidence_files = request("GET", f"/claims/{selected['claim_id']}/evidence")
-            if evidence_files:
-                with st.container(border=True):
-                    st.markdown(
-                        '<div class="kh-card-title" style="margin-bottom:0.65rem;">Evidence attachments</div>',
-                        unsafe_allow_html=True,
-                    )
-                    cols = st.columns(min(len(evidence_files), 3))
-                    for file_index, evidence in enumerate(evidence_files):
-                        response = requests.get(api + evidence["download_url"], timeout=60)
-                        if response.ok:
-                            with cols[file_index % len(cols)]:
-                                st.download_button(
-                                    f"Download evidence: {evidence['filename']}",
-                                    response.content,
-                                    file_name=evidence["filename"],
-                                    key=f"evidence-{review_id}-{file_index}",
-                                    icon=":material/download:",
-                                    use_container_width=True,
-                                )
-
             render_section_header(
                 "Record Decision",
                 "Remarks are required for audit traceability before submitting your review decision.",
@@ -2027,7 +2002,7 @@ else:
                         "POST",
                         f"/reviews/{review_id}/decision",
                         json={
-                            "action": action,
+                            "decision": action,
                             "reviewer_name": reviewer_name,
                             "reason": remarks,
                         },

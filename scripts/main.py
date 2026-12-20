@@ -30,7 +30,7 @@ def main():
                         cwd=PROJECT_ROOT, check=True)
         elif choice == "4":
             subprocess.run([sys.executable, "-m", "streamlit", "run",
-                            str(SRC_DIR / "claimdesk_ai" / "frontend" / "app.py")],
+                            str(PROJECT_ROOT / "frontend" / "app.py")],
                         cwd=PROJECT_ROOT, check=True)
         elif choice == "0":
             break

@@ -3,7 +3,6 @@ import logging
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
-from pathlib import Path
 from threading import Lock
 from time import perf_counter
 from uuid import uuid4
@@ -35,9 +34,6 @@ def connect():
                       SELECT id, claim, request_key FROM runs_with_roles""")
         db.execute("DROP TABLE runs_with_roles")
     db.execute("CREATE TABLE IF NOT EXISTS events (run TEXT, body TEXT)")
-    db.execute("""CREATE TABLE IF NOT EXISTS applications (
-        claim TEXT PRIMARY KEY, body TEXT NOT NULL, attachments TEXT NOT NULL,
-        request_key TEXT UNIQUE, created_at TEXT NOT NULL)""")
     db.commit()
     return db
 
@@ -154,13 +150,6 @@ def decide(review_id, decision, reviewer="reviewer"):
                    "old_status": before.values["status"]}
         state = graph.invoke(Command(resume=details), config)
         record_audit_event(db, run, "completed", **details, new_status=state["status"])
-        application = db.execute("SELECT body FROM applications WHERE claim=?", (run["claim"],)).fetchone()
-        if application:
-            claim = json.loads(application["body"])
-            claim["claim_status"] = state["status"]
-            db.execute("UPDATE applications SET body=? WHERE claim=?",
-                       (json.dumps(claim), run["claim"]))
-            db.commit()
         return {"review_id": review_id, **state}
 
 
@@ -176,14 +165,9 @@ def pending_reviews():
                 continue
             assessment = next((item for item in reversed(events)
                             if item["event"] == "assessment_prepared"), {})
-            application = db.execute(
-                "SELECT body FROM applications WHERE claim=?", (run["claim"],)
-            ).fetchone()
-            claim = json.loads(application["body"]) if application else None
-            if claim is None:
-                from claimdesk_ai.tools.claims import get_claim_details
-                claim_result = get_claim_details(run["claim"])
-                claim = claim_result.get("claim", {})
+            from claimdesk_ai.tools.claims import get_claim_details
+            claim_result = get_claim_details(run["claim"])
+            claim = claim_result.get("claim", {})
             pending.append({"review_id": run["id"], "claim_id": run["claim"],
                              "status": "review_required", "claim": claim,
                              "report": assessment.get("report")})
@@ -212,13 +196,8 @@ def review_cases():
                                    if item.get("node") and item.get("node") != "__interrupt__"), "not_started"))
             status = (completion.get("new_status") if completion else "failed" if failed else
                       "awaiting_reviewer" if waiting else "report_generated" if assessment else "in_progress")
-            application = db.execute(
-                "SELECT body FROM applications WHERE claim=?", (run["claim"],)
-            ).fetchone()
-            claim = json.loads(application["body"]) if application else None
-            if claim is None:
-                from claimdesk_ai.tools.claims import get_claim_details
-                claim = get_claim_details(run["claim"]).get("claim", {})
+            from claimdesk_ai.tools.claims import get_claim_details
+            claim = get_claim_details(run["claim"]).get("claim", {})
             cases.append({
                 "review_id": run["id"],
                 "claim_id": run["claim"],
@@ -249,13 +228,8 @@ def generated_reports():
             submitted = next((item for item in events if item["event"] == "review_required"), None)
             completion = next((item for item in reversed(events)
                                if item["event"] == "completed"), None)
-            application = db.execute(
-                "SELECT body FROM applications WHERE claim=?", (run["claim"],)
-            ).fetchone()
-            claim = json.loads(application["body"]) if application else None
-            if claim is None:
-                from claimdesk_ai.tools.claims import get_claim_details
-                claim = get_claim_details(run["claim"]).get("claim", {})
+            from claimdesk_ai.tools.claims import get_claim_details
+            claim = get_claim_details(run["claim"]).get("claim", {})
             reports.append({
                 "review_id": run["id"],
                 "claim_id": run["claim"],
@@ -284,24 +258,3 @@ def submit_review_run(review_id):
     return list(execute(claim_id, key))[-1]
 
 
-def application_evidence(claim_id):
-    with closing(connect()) as db:
-        row = db.execute("SELECT attachments FROM applications WHERE claim=?", (claim_id,)).fetchone()
-        return json.loads(row[0]) if row else None
-
-
-def application_claim(claim_id):
-    with closing(connect()) as db:
-        row = db.execute("SELECT body FROM applications WHERE claim=?", (claim_id,)).fetchone()
-        return json.loads(row[0]) if row else None
-
-
-def evidence_file_path(claim_id, index):
-    attachments = application_evidence(claim_id)
-    if attachments is None or index < 0 or index >= len(attachments):
-        raise KeyError((claim_id, index))
-    root = (Path(STORAGE_DIR) / "claim_evidence" / claim_id).resolve()
-    path = (Path(STORAGE_DIR) / attachments[index]["storage_path"]).resolve()
-    if root not in path.parents or not path.is_file():
-        raise KeyError((claim_id, index))
-    return path, attachments[index]["filename"]

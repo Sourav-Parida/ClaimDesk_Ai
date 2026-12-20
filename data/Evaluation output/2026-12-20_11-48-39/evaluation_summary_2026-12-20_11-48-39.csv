@@ -1,0 +1,8 @@
+run_id,suite,metric,score,sample_count
+2026-12-20_11-48-39,retrieval,precision@5,0.26666666666666666,18
+2026-12-20_11-48-39,retrieval,recall@5,0.9722222222222222,18
+2026-12-20_11-48-39,retrieval,MRR,0.9722222222222222,18
+2026-12-20_11-48-39,tools,tool_execution_accuracy,0.9,10
+2026-12-20_11-48-39,ragas,faithfulness,nan,0
+2026-12-20_11-48-39,ragas,answer_relevancy,nan,0
+2026-12-20_11-48-39,ragas,factual_correctness(mode=f1),nan,0

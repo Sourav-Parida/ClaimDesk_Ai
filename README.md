@@ -79,7 +79,7 @@ python -m uvicorn claimdesk_ai.api.main:app --app-dir src --reload
 ~~~powershell
 Set-Location C:\path\to\Incremental_Project\ClaimDesk_AI
 .\.venv\Scripts\Activate.ps1
-python -m streamlit run src/claimdesk_ai/frontend/app.py
+python -m streamlit run frontend/app.py
 ~~~
 
 Open the [Streamlit app](http://localhost:8501) and [FastAPI docs](http://127.0.0.1:8000/docs). BM25 search can read the local PDFs without a vector index, so ingestion can be skipped in that mode; generating an answer still requires Gemini. Dense and hybrid retrieval also require a populated index and Gemini embeddings. Keep the key private.
@@ -107,7 +107,6 @@ The local demo API does not require authentication.
 - POST /reviews/{review_id}/submit - send a generated report to the human-review queue.
 - GET /reviews/pending and GET /reviews/cases - list pending and tracked reviews.
 - POST /reviews/{review_id}/decision - record reviewer approval or rejection with remarks.
-- GET /claims/{claim_id}/evidence - list any existing evidence files; GET /claims/{claim_id}/evidence/{index} downloads one.
 
 Example keyword-only query:
 
@@ -138,4 +137,4 @@ Install optional notebook packages only when needed:
 
 ## Configuration and data
 
-.env.example lists settings for Gemini models, chunk size and overlap, and retrieval mode. The sample corpus and synthetic records live in data/; the persistent Chroma index, submitted evidence files, applications, and review checkpoints live in storage/. BM25 retrieval without an index reads the local PDFs directly. Scanned PDFs are not OCR-processed.
+.env.example lists settings for Gemini models, chunk size and overlap, and retrieval mode. The sample corpus and synthetic records live in data/; the persistent Chroma index and review checkpoints live in storage/. BM25 retrieval without an index reads the local PDFs directly. Scanned PDFs are not OCR-processed.

@@ -8,7 +8,6 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from claimdesk_ai.evaluation import (
     evaluate_agents,
-    evaluate_generation,
     evaluate_ragas,
     evaluate_retrieval,
     evaluate_tools,
@@ -19,28 +18,23 @@ from claimdesk_ai.evaluation import (
 def evaluate():
     mode = "hybrid"
     k = 5
+    num_questions = 5  # Set to None to run the full golden question set.
     run_agent_scenarios = True
-    run_ragas = False
 
     retrieval_report = evaluate_retrieval(mode=mode, k=k)
-    generation_report = evaluate_generation(mode=mode, k=k)
+    ragas_report = evaluate_ragas(mode=mode, k=k, question_limit=num_questions)
     tool_report = evaluate_tools()
-    scorecards = {"retrieval": retrieval_report, "generation": generation_report,
+    scorecards = {"retrieval": retrieval_report, "ragas": ragas_report,
                 "tools": tool_report}
 
     print("Retrieval:", retrieval_report["scores"])
-    print("Generation / LLM judge:", generation_report["scores"])
+    print("RAGAS:", ragas_report["scores"])
     print("Tool execution:", tool_report["scores"])
 
     if run_agent_scenarios:
         agent_report = evaluate_agents()
         scorecards["agents"] = agent_report
         print("Agent/workflow scenarios:", agent_report["scores"])
-    if run_ragas:
-        ragas_report = evaluate_ragas(generation_report["examples"])
-        scorecards["ragas"] = ragas_report
-        print("RAGAS:", ragas_report["scores"])
-
     paths = write_scorecards(PROJECT_ROOT / "data" / "Evaluation output", scorecards)
     for suite, path in paths.items():
         print(f"Saved {suite}: {path}")
