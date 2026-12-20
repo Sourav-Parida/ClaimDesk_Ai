@@ -5,6 +5,7 @@ import html
 import json
 import os
 from datetime import datetime
+from pathlib import Path
 from uuid import uuid4
 
 import requests
@@ -23,881 +24,8 @@ api = os.getenv("CLAIMDESK_AI_API_URL", "http://127.0.0.1:8000")
 # Design System & Custom CSS
 # ---------------------------------------------------------------------------
 
-CUSTOM_CSS = """
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-:root {
-    --kh-bg: #F8FAFC;
-    --kh-surface: #FFFFFF;
-    --kh-surface-subtle: #F1F5F9;
-    --kh-border: #E2E8F0;
-    --kh-border-strong: #CBD5E1;
-    --kh-text: #0F172A;
-    --kh-text-secondary: #475569;
-    --kh-text-muted: #64748B;
-    --kh-primary: #2563EB;
-    --kh-primary-hover: #1D4ED8;
-    --kh-primary-soft: #EFF6FF;
-    --kh-primary-border: #BFDBFE;
-    --kh-success: #059669;
-    --kh-success-soft: #ECFDF5;
-    --kh-success-border: #A7F3D0;
-    --kh-warning: #D97706;
-    --kh-warning-soft: #FFFBEB;
-    --kh-warning-border: #FDE68A;
-    --kh-danger: #DC2626;
-    --kh-danger-soft: #FEF2F2;
-    --kh-danger-border: #FECACA;
-    --kh-info: #0284C7;
-    --kh-info-soft: #F0F9FF;
-    --kh-info-border: #BAE6FD;
-    --kh-violet: #6D28D9;
-    --kh-violet-soft: #F5F3FF;
-    --kh-violet-border: #DDD6FE;
-    --kh-radius-sm: 8px;
-    --kh-radius-md: 12px;
-    --kh-radius-lg: 16px;
-    --kh-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-    --kh-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-    --kh-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-}
-
-/* Global typography & canvas */
-html, body, [class*="css"], .stApp {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    color: var(--kh-text);
-    background-color: var(--kh-bg);
-}
-
-/* Minimal chrome: hide footer & rainbow decoration, keep sidebar toggle intact */
-
-
-header[data-testid="stHeader"] {
-    background: rgba(248, 250, 252, 0.82);
-    backdrop-filter: blur(8px);
-}
-
-.block-container {
-    max-width: 1180px;
-    padding-top: 2.25rem;
-    padding-bottom: 3rem;
-    padding-left: 2rem;
-    padding-right: 2rem;
-}
-
-/* Sidebar refinement */
-section[data-testid="stSidebar"] {
-    background-color: var(--kh-surface);
-    border-right: 1px solid var(--kh-border);
-}
-
-section[data-testid="stSidebar"] > div:first-child {
-    padding-top: 1.5rem;
-    padding-left: 1rem;
-    padding-right: 1rem;
-}
-
-.kh-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    padding: 0.25rem 0.25rem 1.15rem 0.25rem;
-    margin-bottom: 0.75rem;
-    border-bottom: 1px solid var(--kh-border);
-}
-
-.kh-brand-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
-    color: #FFFFFF;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
-}
-
-.kh-brand-title {
-    font-size: 1.02rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--kh-text);
-    line-height: 1.15;
-}
-
-.kh-brand-sub {
-    font-size: 0.73rem;
-    font-weight: 500;
-    color: var(--kh-text-muted);
-    margin-top: 2px;
-}
-
-.kh-nav-label {
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--kh-text-muted);
-    padding: 0.4rem 0.35rem 0.35rem 0.35rem;
-    margin-top: 0.25rem;
-}
-
-/* Sidebar radio as clean navigation pills */
-section[data-testid="stSidebar"] div[role="radiogroup"] {
-    gap: 0.3rem;
-}
-
-section[data-testid="stSidebar"] div[role="radiogroup"] > label {
-    display: flex;
-    align-items: center;
-    padding: 0.62rem 0.85rem;
-    border-radius: var(--kh-radius-sm);
-    border: 1px solid transparent;
-    cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-    margin-bottom: 0;
-}
-
-section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover {
-    background-color: var(--kh-surface-subtle);
-}
-
-section[data-testid="stSidebar"] div[role="radiogroup"] > label[data-checked="true"],
-section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) {
-    background-color: var(--kh-primary-soft);
-    border-color: var(--kh-primary-border);
-    color: var(--kh-primary-hover);
-}
-
-section[data-testid="stSidebar"] div[role="radiogroup"] > label > div:first-child {
-    display: none;
-}
-
-section[data-testid="stSidebar"] div[role="radiogroup"] > label p {
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: inherit;
-    margin: 0;
-}
-
-section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) p {
-    font-weight: 600;
-    color: var(--kh-primary-hover);
-}
-
-.kh-sidebar-divider {
-    height: 1px;
-    background: var(--kh-border);
-    margin: 1.25rem 0 0.85rem 0;
-}
-
-.kh-sidebar-meta {
-    font-size: 0.72rem;
-    color: var(--kh-text-muted);
-    padding: 0.5rem 0.35rem 0 0.35rem;
-    line-height: 1.45;
-}
-
-/* Health status pill in sidebar */
-.kh-health-card {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.55rem;
-    background: var(--kh-success-soft);
-    border: 1px solid var(--kh-success-border);
-    border-radius: var(--kh-radius-sm);
-    padding: 0.65rem 0.75rem;
-    margin-top: 0.5rem;
-    font-size: 0.8rem;
-    color: #065F46;
-}
-
-.kh-health-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--kh-success);
-    margin-top: 5px;
-    flex-shrink: 0;
-}
-
-/* Page header */
-.kh-page-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1.15rem;
-    flex-wrap: wrap;
-}
-
-.kh-page-title {
-    font-size: 1.65rem;
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    color: var(--kh-text);
-    margin: 0;
-    line-height: 1.2;
-}
-
-.kh-page-subtitle {
-    font-size: 0.92rem;
-    color: var(--kh-text-muted);
-    margin: 0.3rem 0 0 0;
-    line-height: 1.45;
-}
-
-.kh-section-bar {
-    margin: 0.35rem 0 0.85rem 0;
-}
-
-.kh-section-title {
-    font-size: 1.1rem;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    color: var(--kh-text);
-    margin: 0;
-}
-
-.kh-section-desc {
-    font-size: 0.84rem;
-    color: var(--kh-text-muted);
-    margin: 0.18rem 0 0 0;
-}
-
-/* Status badges & pills */
-.kh-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.24rem 0.65rem;
-    border-radius: 999px;
-    font-size: 0.76rem;
-    font-weight: 600;
-    line-height: 1.3;
-    border: 1px solid transparent;
-    white-space: nowrap;
-}
-
-.kh-badge-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    flex-shrink: 0;
-}
-
-.kh-badge--blue { background: var(--kh-primary-soft); color: var(--kh-primary-hover); border-color: var(--kh-primary-border); }
-.kh-badge--blue .kh-badge-dot { background: var(--kh-primary); }
-
-.kh-badge--green { background: var(--kh-success-soft); color: #047857; border-color: var(--kh-success-border); }
-.kh-badge--green .kh-badge-dot { background: var(--kh-success); }
-
-.kh-badge--amber { background: var(--kh-warning-soft); color: #B45309; border-color: var(--kh-warning-border); }
-.kh-badge--amber .kh-badge-dot { background: var(--kh-warning); }
-
-.kh-badge--red { background: var(--kh-danger-soft); color: #B91C1C; border-color: var(--kh-danger-border); }
-.kh-badge--red .kh-badge-dot { background: var(--kh-danger); }
-
-.kh-badge--violet { background: var(--kh-violet-soft); color: var(--kh-violet); border-color: var(--kh-violet-border); }
-.kh-badge--violet .kh-badge-dot { background: var(--kh-violet); }
-
-.kh-badge--slate { background: var(--kh-surface-subtle); color: var(--kh-text-secondary); border-color: var(--kh-border); }
-.kh-badge--slate .kh-badge-dot { background: var(--kh-text-muted); }
-
-/* Tabs refinement */
-div[data-testid="stTabs"] [role="tablist"] {
-    gap: 0.75rem;
-    border-bottom: 1px solid var(--kh-border);
-    margin-bottom: 1.1rem;
-}
-
-div[data-testid="stTabs"] button[role="tab"] {
-    padding: 0.55rem 0.95rem 0.7rem 0.95rem;
-    border-radius: var(--kh-radius-sm) var(--kh-radius-sm) 0 0;
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: var(--kh-text-muted);
-    transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-div[data-testid="stTabs"] button[role="tab"]:hover {
-    color: var(--kh-text);
-    background-color: rgba(226, 232, 240, 0.35);
-}
-
-div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
-    color: var(--kh-primary);
-    font-weight: 600;
-}
-
-div[data-testid="stTabs"] [data-baseweb="tab-highlight"] {
-    background-color: var(--kh-primary);
-    height: 2px;
-    border-radius: 2px;
-}
-
-/* Stateful workspace selectors styled as tabs; their selected value survives reruns. */
-div[class*="st-key-kh_"] [role="radiogroup"] {
-    gap: 0.75rem;
-    border-bottom: 1px solid var(--kh-border);
-    margin-bottom: 1.1rem;
-}
-div[class*="st-key-kh_"] [role="radiogroup"] > label {
-    padding: 0.55rem 0.95rem 0.7rem;
-    border-bottom: 2px solid transparent;
-    color: var(--kh-text-muted);
-    font-size: 0.9rem;
-    font-weight: 500;
-}
-div[class*="st-key-kh_"] [role="radiogroup"] > label:has(input:checked) {
-    border-bottom-color: var(--kh-primary);
-    color: var(--kh-primary);
-    font-weight: 600;
-}
-div[class*="st-key-kh_"] [role="radiogroup"] > label > div:first-child {
-    display: none;
-}
-
-/* Native bordered containers as elevated white cards */
-div[data-testid="stVerticalBlockBorderWrapper"] {
-    background-color: var(--kh-surface);
-    border: 1px solid var(--kh-border) !important;
-    border-radius: var(--kh-radius-md) !important;
-    box-shadow: var(--kh-shadow-xs);
-}
-
-/* Form container polish */
-div[data-testid="stForm"] {
-    background-color: var(--kh-surface);
-    border: 1px solid var(--kh-border);
-    border-radius: var(--kh-radius-md);
-    padding: 1.15rem 1.25rem;
-    box-shadow: var(--kh-shadow-xs);
-}
-
-/* Buttons */
-.stButton > button,
-.stFormSubmitButton > button,
-.stDownloadButton > button {
-    border-radius: var(--kh-radius-sm);
-    font-weight: 500;
-    font-size: 0.87rem;
-    padding: 0.48rem 0.95rem;
-    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.stButton > button[kind="primary"],
-.stFormSubmitButton > button[kind="primary"] {
-    background-color: var(--kh-primary);
-    border-color: var(--kh-primary);
-    color: #FFFFFF;
-    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
-}
-
-.stButton > button[kind="primary"]:hover,
-.stFormSubmitButton > button[kind="primary"]:hover {
-    background-color: var(--kh-primary-hover);
-    border-color: var(--kh-primary-hover);
-    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
-}
-
-.stButton > button[kind="secondary"],
-.stFormSubmitButton > button[kind="secondary"],
-.stDownloadButton > button[kind="secondary"] {
-    background-color: var(--kh-surface);
-    border-color: var(--kh-border-strong);
-    color: var(--kh-text);
-    box-shadow: var(--kh-shadow-xs);
-}
-
-.stButton > button[kind="secondary"]:hover,
-.stFormSubmitButton > button[kind="secondary"]:hover,
-.stDownloadButton > button[kind="secondary"]:hover {
-    background-color: var(--kh-surface-subtle);
-    border-color: #94A3B8;
-}
-
-.stButton > button[kind="tertiary"] {
-    color: var(--kh-text-muted);
-}
-
-.stButton > button[kind="tertiary"]:hover {
-    color: var(--kh-text);
-    background-color: var(--kh-surface-subtle);
-}
-
-/* Inputs, selectboxes & textareas */
-.stTextInput input,
-.stTextArea textarea,
-div[data-baseweb="select"] > div {
-    border-radius: var(--kh-radius-sm) !important;
-    border-color: var(--kh-border-strong) !important;
-    background-color: var(--kh-surface) !important;
-    font-size: 0.9rem !important;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.stTextInput input:focus,
-.stTextArea textarea:focus,
-div[data-baseweb="select"] > div:focus-within {
-    border-color: var(--kh-primary) !important;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
-}
-
-/* Chat messages */
-div[data-testid="stChatMessage"] {
-    background-color: var(--kh-surface);
-    border: 1px solid var(--kh-border);
-    border-radius: var(--kh-radius-md);
-    padding: 0.95rem 1.15rem;
-    margin-bottom: 0.7rem;
-    box-shadow: var(--kh-shadow-xs);
-    gap: 0.8rem;
-}
-
-div[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) {
-    background-color: var(--kh-primary-soft);
-    border-color: var(--kh-primary-border);
-}
-
-div[data-testid="stChatMessageAvatarUser"] {
-    background-color: var(--kh-primary) !important;
-    color: #FFFFFF !important;
-    border-radius: 9px !important;
-}
-
-div[data-testid="stChatMessageAvatarAssistant"] {
-    background-color: #0F172A !important;
-    color: #FFFFFF !important;
-    border-radius: 9px !important;
-}
-
-div[data-testid="stChatMessage"] p {
-    line-height: 1.6;
-    font-size: 0.93rem;
-}
-
-/* Chat input bar */
-div[data-testid="stChatInput"] {
-    border-radius: 14px !important;
-    border: 1px solid var(--kh-border-strong) !important;
-    background-color: var(--kh-surface) !important;
-    box-shadow: var(--kh-shadow-sm) !important;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-div[data-testid="stChatInput"]:focus-within {
-    border-color: var(--kh-primary) !important;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12), var(--kh-shadow-sm) !important;
-}
-
-/* Spinner styling */
-div[data-testid="stSpinner"] {
-    padding: 0.45rem 0.75rem;
-    border-radius: var(--kh-radius-sm);
-    background-color: var(--kh-primary-soft);
-    border: 1px solid var(--kh-primary-border);
-    color: var(--kh-primary-hover);
-    font-size: 0.88rem;
-    font-weight: 500;
-}
-
-/* Expanders */
-div[data-testid="stExpander"] {
-    border: 1px solid var(--kh-border) !important;
-    border-radius: var(--kh-radius-sm) !important;
-    background-color: var(--kh-bg) !important;
-    margin-top: 0.5rem;
-}
-
-div[data-testid="stExpander"] summary {
-    font-size: 0.84rem;
-    font-weight: 500;
-    color: var(--kh-text-secondary);
-}
-
-/* Alerts */
-div[data-testid="stAlert"] {
-    border-radius: var(--kh-radius-sm);
-    font-size: 0.89rem;
-}
-
-/* Dataframes */
-div[data-testid="stDataFrame"] {
-    border: 1px solid var(--kh-border);
-    border-radius: var(--kh-radius-sm);
-    overflow: hidden;
-}
-
-/* Custom cards & grids */
-.kh-card {
-    background: var(--kh-surface);
-    border: 1px solid var(--kh-border);
-    border-radius: var(--kh-radius-md);
-    padding: 1.15rem 1.25rem;
-    box-shadow: var(--kh-shadow-xs);
-    margin-bottom: 0.9rem;
-}
-
-.kh-card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding-bottom: 0.8rem;
-    margin-bottom: 0.85rem;
-    border-bottom: 1px solid var(--kh-border);
-    flex-wrap: wrap;
-}
-
-.kh-card-title {
-    font-size: 0.96rem;
-    font-weight: 600;
-    color: var(--kh-text);
-    margin: 0;
-    letter-spacing: -0.01em;
-}
-
-.kh-card-id {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.94rem;
-    font-weight: 600;
-    color: var(--kh-text);
-}
-
-.kh-detail-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-    gap: 0.85rem 1.15rem;
-}
-
-.kh-field-label {
-    font-size: 0.71rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--kh-text-muted);
-    margin-bottom: 0.2rem;
-}
-
-.kh-field-value {
-    font-size: 0.92rem;
-    font-weight: 500;
-    color: var(--kh-text);
-    font-variant-numeric: tabular-nums;
-}
-
-.kh-desc-box {
-    background: var(--kh-bg);
-    border: 1px solid var(--kh-border);
-    border-radius: var(--kh-radius-sm);
-    padding: 0.75rem 0.95rem;
-    margin-top: 0.95rem;
-    font-size: 0.89rem;
-    color: var(--kh-text-secondary);
-    line-height: 1.55;
-}
-
-.kh-chip-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin-top: 0.3rem;
-}
-
-.kh-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.2rem 0.58rem;
-    border-radius: 6px;
-    font-size: 0.77rem;
-    font-weight: 500;
-    background: var(--kh-surface-subtle);
-    color: var(--kh-text-secondary);
-    border: 1px solid var(--kh-border);
-}
-
-.kh-chip--green {
-    background: var(--kh-success-soft);
-    color: #047857;
-    border-color: var(--kh-success-border);
-}
-
-.kh-chip--amber {
-    background: var(--kh-warning-soft);
-    color: #B45309;
-    border-color: var(--kh-warning-border);
-}
-
-.kh-chip--blue {
-    background: var(--kh-primary-soft);
-    color: var(--kh-primary-hover);
-    border-color: var(--kh-primary-border);
-}
-
-.kh-cite-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin-top: 0.65rem;
-    padding-top: 0.55rem;
-    border-top: 1px dashed var(--kh-border);
-}
-
-.kh-cite-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.18rem 0.55rem;
-    border-radius: 6px;
-    font-size: 0.73rem;
-    font-weight: 500;
-    color: var(--kh-text-secondary);
-    background: var(--kh-surface-subtle);
-    border: 1px solid var(--kh-border);
-    font-variant-numeric: tabular-nums;
-}
-
-.kh-evidence-groups {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 0.85rem;
-    margin-top: 0.9rem;
-    padding-top: 0.85rem;
-    border-top: 1px solid var(--kh-border);
-}
-
-/* Recommendation banner */
-.kh-rec-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.8rem 1rem;
-    border-radius: var(--kh-radius-sm);
-    margin-bottom: 0.85rem;
-    border: 1px solid var(--kh-info-border);
-    background: var(--kh-info-soft);
-    color: #075985;
-    flex-wrap: wrap;
-}
-
-.kh-rec-banner--green { background: var(--kh-success-soft); border-color: var(--kh-success-border); color: #065F46; }
-.kh-rec-banner--amber { background: var(--kh-warning-soft); border-color: var(--kh-warning-border); color: #92400E; }
-.kh-rec-banner--red { background: var(--kh-danger-soft); border-color: var(--kh-danger-border); color: #991B1B; }
-
-.kh-rec-label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    opacity: 0.8;
-}
-
-.kh-rec-value {
-    font-size: 0.98rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-}
-
-/* Estimate invoice table */
-.kh-estimate-group {
-    font-size: 0.71rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--kh-text-muted);
-    padding: 0.5rem 0 0.25rem 0;
-}
-
-.kh-line-item {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.48rem 0;
-    border-bottom: 1px solid #F1F5F9;
-    font-size: 0.89rem;
-}
-
-.kh-line-item--subtotal {
-    border-top: 1px solid var(--kh-border);
-    border-bottom: 1px solid var(--kh-border);
-    font-weight: 600;
-    padding: 0.55rem 0;
-    margin-top: 0.15rem;
-}
-
-.kh-line-item--last {
-    border-bottom: none;
-}
-
-.kh-line-sub {
-    font-size: 0.77rem;
-    color: var(--kh-text-muted);
-    margin-top: 1px;
-}
-
-.kh-line-amount {
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    color: var(--kh-text);
-}
-
-.kh-total-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    background: linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%);
-    border: 1px solid var(--kh-primary-border);
-    border-radius: var(--kh-radius-sm);
-    padding: 0.95rem 1.1rem;
-    margin-top: 0.8rem;
-    flex-wrap: wrap;
-}
-
-.kh-total-label {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--kh-text);
-}
-
-.kh-total-sub {
-    font-size: 0.77rem;
-    color: var(--kh-text-muted);
-    margin-top: 2px;
-}
-
-.kh-total-amount {
-    font-size: 1.45rem;
-    font-weight: 700;
-    color: var(--kh-primary-hover);
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-}
-
-/* KPI grid */
-.kh-kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
-    gap: 0.75rem;
-    margin: 0.5rem 0 1.1rem 0;
-}
-
-.kh-kpi-card {
-    background: var(--kh-surface);
-    border: 1px solid var(--kh-border);
-    border-radius: var(--kh-radius-md);
-    padding: 0.9rem 1rem;
-    box-shadow: var(--kh-shadow-xs);
-}
-
-.kh-kpi-top {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.78rem;
-    font-weight: 500;
-    color: var(--kh-text-muted);
-}
-
-.kh-kpi-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    flex-shrink: 0;
-}
-
-.kh-kpi-value {
-    font-size: 1.65rem;
-    font-weight: 700;
-    color: var(--kh-text);
-    letter-spacing: -0.02em;
-    margin-top: 0.35rem;
-    line-height: 1.15;
-    font-variant-numeric: tabular-nums;
-}
-
-/* Empty state card */
-.kh-empty {
-    background: var(--kh-surface);
-    border: 1px dashed var(--kh-border-strong);
-    border-radius: var(--kh-radius-md);
-    padding: 2rem 1.5rem;
-    text-align: center;
-    margin: 0.75rem 0 1rem 0;
-}
-
-.kh-empty-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: var(--kh-primary-soft);
-    color: var(--kh-primary);
-    border: 1px solid var(--kh-primary-border);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 0.8rem;
-}
-
-.kh-empty-title {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--kh-text);
-    margin: 0 0 0.3rem 0;
-}
-
-.kh-empty-desc {
-    font-size: 0.87rem;
-    color: var(--kh-text-muted);
-    width: 100%;
-    margin: 0 auto;
-    line-height: 1.5;
-    text-align: center !important;
-}
-
-.kh-empty-hints {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.45rem;
-    margin-top: 1rem;
-}
-
-.kh-muted-note {
-    font-size: 0.78rem;
-    color: var(--kh-text-muted);
-    margin-top: 0.55rem;
-    line-height: 1.45;
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    .block-container {
-        padding-left: 1rem;
-        padding-right: 1rem;
-        padding-top: 1.75rem;
-    }
-    .kh-page-title {
-        font-size: 1.38rem;
-    }
-    .kh-total-amount {
-        font-size: 1.25rem;
-    }
-    .kh-kpi-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-</style>
-"""
-
-st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+CSS_PATH = Path(__file__).with_name("styles.css")
+st.markdown(f"<style>{CSS_PATH.read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
 
 # Inline SVG icons for small branded & empty-state marks
 _BRAND_SVG = (
@@ -1077,9 +205,9 @@ def show_claim_details(claim):
 
     claim_id = claim.get("claim_id")
     raw_status = claim.get("claim_status", claim.get("status"))
-    status_badge = badge_html(humanize(raw_status), status_tone(raw_status)) if raw_status else ""
-
     fields = [
+        ("Claim ID", claim_id),
+        ("Status", humanize(raw_status) if raw_status else None),
         ("Policy number", claim.get("policy_number")),
         ("Incident date", claim.get("incident_date")),
         ("Vehicle type", claim.get("vehicle_type")),
@@ -1118,14 +246,9 @@ def show_claim_details(claim):
             f'<div class="kh-chip-row">{chips}</div></div>'
         )
 
-    header_title = f'<span class="kh-card-id">{esc(claim_id)}</span>' if claim_id else '<span class="kh-card-title">Claim details</span>'
     st.markdown(
         f'<div class="kh-card">'
-        f'<div class="kh-card-header">'
-        f'<div style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">'
-        f'<span class="kh-card-title">Claim details</span>'
-        f'<span style="color:#CBD5E1;">|</span>{header_title}</div>'
-        f'{status_badge}</div>'
+        f'<div class="kh-card-header"><span class="kh-card-title">Claim details</span></div>'
         f'<div class="kh-detail-grid">{grid_cells}</div>'
         f'{desc_html}'
         f'<div class="kh-evidence-groups">{"".join(evidence_blocks)}</div>'
@@ -1143,21 +266,48 @@ def show_assessment(report):
 
     recommendation = report.get("recommendation")
     if recommendation:
-        rec_tone = status_tone(recommendation)
+        rec_tone = status_tone(recommendation) if "_" in recommendation else "slate"
         banner_mod = f"kh-rec-banner--{rec_tone}" if rec_tone in {"green", "amber", "red"} else ""
         st.markdown(
             f'<div class="kh-rec-banner {banner_mod}">'
             f'<div><div class="kh-rec-label">Recommendation</div>'
-            f'<div class="kh-rec-value">{esc(humanize(recommendation))}</div></div>'
+            f'<div class="kh-rec-value">{esc(humanize(recommendation) if "_" in recommendation else recommendation)}</div></div>'
             f'{badge_html("Preliminary", "slate")}</div>',
             unsafe_allow_html=True,
         )
+
+    recommendation_reasons = report.get("recommendation_reasons") or []
+    if recommendation_reasons:
+        reason_entries = []
+        for item in recommendation_reasons:
+            if not isinstance(item, dict):
+                continue
+            citations = item.get("citations") or []
+            citations_html = (
+                "".join(f'<span class="kh-cite-pill">{esc(citation)}</span>' for citation in citations)
+                if isinstance(citations, list) and citations
+                else '<span class="kh-muted-note">No citations provided</span>'
+            )
+            reason_entries.append(
+                '<div class="kh-recommendation-reason">'
+                f'<div class="kh-field-label">Source: {esc(humanize(item.get("source") or "Unknown"))}</div>'
+                f'<div class="kh-recommendation-reason-text">{esc(item.get("reason") or "No reason provided")}</div>'
+                f'<div class="kh-field-label kh-recommendation-citation-label">Citations</div>'
+                f'<div class="kh-chip-row">{citations_html}</div></div>'
+            )
+        reasons_html = "".join(reason_entries)
+        if reasons_html:
+            st.markdown(
+                '<div class="kh-card"><div class="kh-field-label">Recommendation considerations</div>'
+                f'{reasons_html}</div>',
+                unsafe_allow_html=True,
+            )
 
     if report.get("summary"):
         st.markdown(
             '<div class="kh-card">'
             '<div class="kh-field-label" style="margin-bottom:0.35rem;">Executive summary</div>'
-            f'<div style="font-size:0.92rem;line-height:1.6;color:#334155;">{esc(report["summary"])}</div>'
+            f'<div style="font-size:0.92rem;line-height:1.6;color:#405773;">{esc(report["summary"])}</div>'
             '</div>',
             unsafe_allow_html=True,
         )
@@ -1171,7 +321,7 @@ def show_assessment(report):
         coverage = policy.get("coverage")
         coverage_badge = badge_html(humanize(coverage), status_tone(coverage)) if coverage else ""
         reason_html = (
-            f'<div style="font-size:0.89rem;line-height:1.55;color:#334155;">{esc(policy["reason"])}</div>'
+            f'<div style="font-size:0.89rem;line-height:1.55;color:#405773;">{esc(policy["reason"])}</div>'
             if policy.get("reason")
             else '<div class="kh-muted-note" style="margin-top:0;">No policy notes provided.</div>'
         )
@@ -1231,6 +381,62 @@ def show_assessment(report):
             f'{next_step_html}{cite_html}</div>',
             unsafe_allow_html=True,
         )
+
+    specialists = report.get("specialist_findings") or {}
+    if isinstance(specialists, dict) and any(specialists.get(key) for key in ("policy", "evidence")):
+        render_section_header(
+            "Specialist findings",
+            "Detailed analysis from the policy and evidence specialists; subject to human review.",
+        )
+        specialist_columns = st.columns(2, gap="medium")
+        for column, key, title in zip(
+            specialist_columns,
+            ("policy", "evidence"),
+            ("Policy specialist", "Evidence specialist"),
+        ):
+            finding = specialists.get(key)
+            if not isinstance(finding, dict) or not finding:
+                continue
+            status = finding.get("status")
+            status_badge = (
+                badge_html(humanize(status), status_tone(status))
+                if status and str(status).lower() != "completed" else ""
+            )
+            summary = finding.get("summary")
+            summary_html = f'<p class="kh-specialist-summary">{esc(summary)}</p>' if summary else ""
+            disposition = finding.get("review_disposition")
+            review_reason = finding.get("review_reason")
+            disposition_html = (
+                f'<div class="kh-desc-box"><strong>{esc(humanize(disposition))}</strong>'
+                f'{": " + esc(review_reason) if review_reason else ""}</div>'
+                if disposition else ""
+            )
+            findings = finding.get("findings") or []
+            findings_html = (
+                '<ul class="kh-specialist-list">'
+                + "".join(f'<li>{esc(item)}</li>' for item in findings)
+                + '</ul>'
+                if isinstance(findings, list) and findings else ""
+            )
+            citations = finding.get("citations") or []
+            citations_html = (
+                '<div class="kh-cite-row">'
+                + "".join(f'<span class="kh-cite-pill">{esc(item)}</span>' for item in citations)
+                + '</div>'
+                if isinstance(citations, list) and citations else ""
+            )
+            verification_html = (
+                '<div class="kh-specialist-verification">Human verification required</div>'
+                if finding.get("requires_human_verification") is True else ""
+            )
+            with column:
+                st.markdown(
+                    f'<div class="kh-card kh-specialist-card">'
+                    f'<div class="kh-card-header"><span class="kh-card-title">{esc(title)}</span>'
+                    f'{status_badge}</div>{summary_html}{findings_html}{disposition_html}'
+                    f'{verification_html}{citations_html}</div>',
+                    unsafe_allow_html=True,
+                )
 
     # Repair estimate card
     if estimate.get("ok") is False:
@@ -1431,7 +637,7 @@ def show_workflow_tracking(events, current_stage=None):
                 "Duration (ms)": event.get("duration_ms", ""),
             }
         )
-    st.dataframe(rows, hide_index=True, use_container_width=True)
+    st.dataframe(rows, hide_index=Trrecommendation_reasonsue, use_container_width=True)
 
 
 def show_claim_tracking_panel(cases, key_prefix):
@@ -1445,11 +651,11 @@ def show_claim_tracking_panel(cases, key_prefix):
         return
 
     labels = {
-        "report_generated": ("Reports ready", "#6D28D9"),
-        "awaiting_reviewer": ("Awaiting reviewer", "#D97706"),
-        "approved_for_progression": ("Approved", "#059669"),
-        "recommendation_rejected": ("Rejected", "#DC2626"),
-        "needs_information": ("Need more evidence", "#0284C7"),
+        "report_generated": ("Reports ready", "#7044A8"),
+        "awaiting_reviewer": ("Awaiting reviewer", "#96620E"),
+        "approved_for_progression": ("Approved", "#14775A"),
+        "recommendation_rejected": ("Rejected", "#B43B48"),
+        "needs_information": ("Need more evidence", "#17699F"),
     }
     kpi_cards = []
     for status_key, (label, dot_color) in labels.items():

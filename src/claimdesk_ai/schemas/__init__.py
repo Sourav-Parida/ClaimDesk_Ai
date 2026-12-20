@@ -3,9 +3,11 @@
 from claimdesk_ai.schemas.documents import DocumentMetadata
 from claimdesk_ai.schemas.query import KnowledgeQueryRequest, KnowledgeQueryResponse, RetrievedChunk
 from claimdesk_ai.schemas.reviews import ReviewDecision
-from claimdesk_ai.schemas.specialists import CoordinatorFinding, EvidenceFinding, PolicyFinding
+from claimdesk_ai.schemas.specialists import (
+    CoordinatorFinding, EvidenceFinding, EvidenceSpecialistOutput, PolicyFinding, PolicySpecialistOutput,
+)
 
 __all__ = [
-    "CoordinatorFinding", "DocumentMetadata", "EvidenceFinding", "KnowledgeQueryRequest",
-    "KnowledgeQueryResponse", "PolicyFinding", "RetrievedChunk", "ReviewDecision",
+    "CoordinatorFinding", "DocumentMetadata", "EvidenceFinding", "EvidenceSpecialistOutput", "KnowledgeQueryRequest",
+    "KnowledgeQueryResponse", "PolicyFinding", "PolicySpecialistOutput", "RetrievedChunk", "ReviewDecision",
 ]

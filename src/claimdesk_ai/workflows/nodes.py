@@ -5,6 +5,7 @@ from claimdesk_ai.tools.policy import lookup_policy_coverage
 from claimdesk_ai.tools.estimates import calculate_repair_estimate
 from claimdesk_ai.tools.knowledge import search_knowledge
 from claimdesk_ai.agents.supervisor import select_specialists
+from claimdesk_ai.agents.coordinator import synthesize_recommendation
 from claimdesk_ai.agents.policy_specialist import run_policy_specialist
 from claimdesk_ai.agents.evidence_specialist import run_evidence_specialist
 
@@ -55,11 +56,15 @@ def evidence_specialist(state):
 
 
 def coordinator(state):
+    policy_finding = state.get("policy_finding") or {}
+    evidence_finding = state.get("evidence_finding") or {}
+    result = synthesize_recommendation(state["claim"], state["policy"], policy_finding, evidence_finding)
     return {"coordinated_findings": {
-        "policy": state.get("policy_finding", {}),
-        "evidence": state.get("evidence_finding", {}),
+        "policy": policy_finding,
+        "evidence": evidence_finding,
         "estimate": state.get("estimate"),
         "human_review_required": True,
+        **result,
     }}
 
 
@@ -74,16 +79,11 @@ def prepare_assessment(state):
     policy = state["policy"]
     passages = state["passages"]
     coordinated = state.get("coordinated_findings", {})
-    status = "ready_for_human_review_all_GOOD"
-    if not policy["policy_active_on_date"]:
-        status = "needs_review_Policy_Not_active"
-    elif  policy["coverage_result"] == "not_covered":
-        status = "needs_review_Coverage_not_covered"
-    elif claim["evidence_missing"]:
-        status = "needs_more_information"
+    status = coordinated["recommendation"]
 
     report = {
         "recommendation": status,
+        "recommendation_reasons": coordinated.get("recommendation_reasons", []),
         "policy": {
             "clauses": policy["applicable_clause_ids"],
             "coverage": policy["coverage_result"],
