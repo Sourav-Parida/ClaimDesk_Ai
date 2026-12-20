@@ -4,46 +4,34 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = PROJECT_ROOT / "src"
-sys.path.insert(0, str(SRC_DIR))
-
-
-def ingest():
-    from claimdesk_ai.ingestion.chunking import chunk_documents
-    from claimdesk_ai.ingestion.indexer import open_vector_store, sync_index
-    from claimdesk_ai.ingestion.loaders import load_documents
-    from claimdesk_ai.config.settings import DATA_DIR
-
-    chunks = chunk_documents(load_documents(DATA_DIR))
-    removed = sync_index(open_vector_store(), chunks)
-    print(f"Indexed {len(chunks)} chunks; removed {removed} stale chunks.")
 
 
 def main():
     while True:
         print("\nClaimDesk AI")
         print("1. Ingest documents")
-        print("2. Evaluate tools")
+        print("2. Generate evaluation report (Day 40)")
         print("3. Start API")
         print("4. Start Streamlit app")
         print("0. Exit")
         choice = input("Choose an option: ").strip()
 
         if choice == "1":
-            ingest()
+            subprocess.run([sys.executable, str(PROJECT_ROOT / "scripts" / "ingest_all.py")],
+                        cwd=PROJECT_ROOT, check=True)
         elif choice == "2":
-            subprocess.run([sys.executable, str(PROJECT_ROOT / "scripts" / "evaluate_tools.py")],
-                cwd=PROJECT_ROOT, check=True)
+            subprocess.run([sys.executable, str(PROJECT_ROOT / "scripts" / "evaluate.py")],
+                        cwd=PROJECT_ROOT, check=True)
         elif choice == "3":
-            import uvicorn
-            uvicorn.run("claimdesk_ai.api.main:app", host="127.0.0.1", port=8000,
-                        app_dir=str(SRC_DIR), reload=False)
+            subprocess.run([sys.executable, "-m", "uvicorn", "claimdesk_ai.api.main:app",
+                            "--app-dir", str(SRC_DIR), "--host", "127.0.0.1", "--port", "8000"],
+                        cwd=PROJECT_ROOT, check=True)
         elif choice == "4":
             subprocess.run([sys.executable, "-m", "streamlit", "run",
                             str(SRC_DIR / "claimdesk_ai" / "frontend" / "app.py")],
-                           cwd=PROJECT_ROOT, check=True)
+                        cwd=PROJECT_ROOT, check=True)
         elif choice == "0":
             break
         else:

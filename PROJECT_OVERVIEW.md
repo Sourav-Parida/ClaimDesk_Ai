@@ -77,7 +77,7 @@ ClaimDesk_AI/
 │   ├── reviews.sqlite          Claim applications, review events, and LangGraph checkpoints (generated)
 │   └── claim_evidence/         Uploaded claim evidence (generated)
 ├── scripts/
-│   ├── evaluate_tools.py
+│   ├── evaluate.py             Day 40 evaluation scorecards (CSV)
 │   └── ingest_all.py           Build or refresh the Chroma index
 └── notebooks/
     ├── day_32_ingestion_and_basic_rag.ipynb
