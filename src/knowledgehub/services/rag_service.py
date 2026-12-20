@@ -69,9 +69,10 @@ def ask(index, model, question, mode=SEARCH_MODE, source_types=None, top_k=TOP_K
     chain = ANSWER_PROMPT | model.with_structured_output(Answer)
     try:
         reply = chain.invoke({"question": question, "standalone": search_query, "context": str(passages)})
-    except PROVIDER_ERRORS:
+    except PROVIDER_ERRORS as error:
         result.update(answer="Generation unavailable. Inspect the retrieved pages below.",
-                    generation_unavailable=True, citations=list(sources.values()))
+                    generation_unavailable=True, generation_error=f"{type(error).__name__}: {error}",
+                    citations=list(sources.values()))
         return result
 
     cited_ids = dict.fromkeys(reply.chunk_ids)

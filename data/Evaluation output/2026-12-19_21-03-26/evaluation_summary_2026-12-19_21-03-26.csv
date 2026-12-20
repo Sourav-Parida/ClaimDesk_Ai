@@ -1,0 +1,12 @@
+run_id,suite,metric,score,sample_count
+2026-12-19_21-03-26,retrieval,precision@5,0.26666666666666666,18
+2026-12-19_21-03-26,retrieval,recall@5,0.9722222222222222,18
+2026-12-19_21-03-26,retrieval,MRR,0.9722222222222222,18
+2026-12-19_21-03-26,generation,abstention_accuracy,1.0,10
+2026-12-19_21-03-26,generation,golden_answer_accuracy,0.8,10
+2026-12-19_21-03-26,generation,citation_validity,1.0,10
+2026-12-19_21-03-26,generation,faithfulness,1.0,8
+2026-12-19_21-03-26,generation,answer_relevancy,1.0,8
+2026-12-19_21-03-26,tools,tool_execution_accuracy,0.9,10
+2026-12-19_21-03-26,agents,expected_route_accuracy,0.0,8
+2026-12-19_21-03-26,agents,scenario_pass_rate,0.0,8

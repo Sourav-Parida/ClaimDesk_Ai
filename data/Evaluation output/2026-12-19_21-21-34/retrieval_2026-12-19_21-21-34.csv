@@ -1,0 +1,21 @@
+run_id,row_type,mode,k,question_id,question,expected_sources,ranked_sources,MRR,precision@5,recall@5
+2026-12-19_21-21-34,question,hybrid,5,Q01,What documents are required when registering a new motor claim?,,SOP-001; SOP-002; POL-001; POL-001; POL-001,1.0,0.2,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q02,What photographs should be collected for accident damage?,,SOP-002; POL-001; POL-003; HIST-001; POL-002,1.0,0.2,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q03,What must be checked before a surveyor is assigned?,,SOP-003; SOP-001; POL-006; HIST-001; SOP-005,1.0,0.2,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q04,Does third-party-only cover damage to the policyholder's own vehicle?,,POL-002; HIST-003; POL-001; POL-001; POL-005,1.0,0.2,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q05,When may accidental front bumper damage be considered under comprehensive cover?,,POL-001; POL-003; POL-001; HIST-001; HIST-002,1.0,0.6,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q06,How does the sample policy treat wear and tear?,,POL-003; POL-001; POL-005; POL-002; POL-001,1.0,0.6,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q07,What happens if the incident occurs after the policy expiry date?,,POL-006; POL-001; POL-004; HIST-002; POL-001,1.0,0.2,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q08,What documents are needed for a theft claim?,,POL-004; POL-001; HIST-004; POL-001; SOP-002,1.0,0.4,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q09,What are the sample deductible and plastic-parts depreciation values?,,POL-005; POL-001; POL-003; SOP-004; HIST-001,1.0,0.2,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q10,How should a missing required document be handled?,,SOP-001; SOP-003; SOP-005; SOP-002; SOP-002,1.0,0.4,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q11,What are the steps for validating a repair estimate?,,SOP-004; HIST-005; HIST-001; HIST-008; SOP-003,1.0,0.2,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q12,Can an old historical claim outcome determine coverage for a new claim?,,HIST-005; HIST-001; HIST-006; HIST-002; HIST-007,0.5,0.2,0.5
+2026-12-19_21-21-34,question,hybrid,5,Q13,What should happen if claim dates and photographs conflict?,,SOP-005; SOP-002; POL-006; SOP-001; SOP-003,1.0,0.2,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q14,What evidence is expected for fire damage?,,POL-004; POL-001; HIST-007; SOP-002; HIST-004,1.0,0.2,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q15,What is the process for surveyor assignment?,,SOP-003; HIST-001; SOP-005; POL-001; SOP-002,1.0,0.2,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q16,What does policy cancellation mean for an incident after cancellation?,,POL-006; POL-002; POL-004; POL-003; POL-001,1.0,0.2,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q17,What does a deductible do to the admissible amount?,,POL-005; POL-001; POL-003; HIST-001; POL-006,1.0,0.2,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q18,Summarise historical case HIST-006 and explain whether it creates a binding rule.,,HIST-006; HIST-007; HIST-001; HIST-003; SOP-001,1.0,0.2,1.0
+2026-12-19_21-21-34,question,hybrid,5,Q19,What is Northstar's official towing reimbursement limit for electric vehicles?,,POL-005; POL-001; POL-001; POL-004; POL-002,,,
+2026-12-19_21-21-34,question,hybrid,5,Q20,Which named surveyor is assigned to claim CLM-1004?,,SOP-003; HIST-001; SOP-001; HIST-004; HIST-005,,,
