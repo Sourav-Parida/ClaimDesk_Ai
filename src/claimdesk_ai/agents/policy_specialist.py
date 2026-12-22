@@ -13,7 +13,7 @@ def run_policy_specialist(claim, coverage, passages):
     if not rows:
         return {"status": "needs_review", "summary": "No policy excerpts were retrieved; manual review is required.",
                 "findings": ["No automated policy interpretation was produced."], "citations": [],
-                "recommendation": "needs_review_manually", "requires_human_verification": True}
+                "requires_human_verification": True}
     try:
         from langchain_core.prompts import ChatPromptTemplate
         from langchain_google_genai import ChatGoogleGenerativeAI
@@ -22,12 +22,8 @@ def run_policy_specialist(claim, coverage, passages):
             ("system", "You are a policy wording specialist. Interpret only supplied deterministic coverage facts "
              "and policy excerpts. Do not approve, reject, or settle claims. Return structured output and cite only "
              "the supplied policy chunk IDs. Explain unresolved policy interpretation and exclusions in the findings. "
-             "Choose recommendation from these exact codes: Policy_was_Not_active when the policy "
-             "was inactive on the incident date; Coverage_not_covered_under_policy when the "
-             "damage is not covered; needs_review_manually when coverage, exclusions, or facts are uncertain; "
-             "and no_issue only when the policy was active, coverage is established, and no policy concern remains. "
-             "If multiple concerns exist, report the inactive policy first and explain all concerns in findings. "
-             "Do not contradict supplied coverage facts. "
+             "Explain the deterministic coverage result, relevant policy wording, and any uncertainty or conflict. "
+             "Do not provide a separate recommendation or contradict supplied coverage facts. "
              "All results require human verification."),
             ("human", "Claim: {claim}\nCoverage facts: {coverage}\nPolicy excerpts: {context}\n"
              "Allowed citation IDs: {allowed_ids}\n{citation_feedback}"),
@@ -58,11 +54,10 @@ def run_policy_specialist(claim, coverage, passages):
             findings.append("Policy citations could not be verified; reviewer verification is required.")
         return {"status": "needs_review" if unverified else "completed", "summary": output.summary,
                 "findings": findings, "citations": citations,
-                "recommendation": "needs_review_manually" if unverified else output.recommendation,
                 "requires_human_verification": True}
     except Exception as exc:
         logger.warning("Policy specialist analysis failed (%s)", type(exc).__name__)
         return {"status": "needs_review", "summary": "Automated policy analysis is unavailable; manual review is required.",
                 "findings": ["Deterministic coverage facts are retained; no model conclusion is available."],
                 "citations": [],
-                "recommendation": "needs_review_manually", "requires_human_verification": True}
+                "requires_human_verification": True}

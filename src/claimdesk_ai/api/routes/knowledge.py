@@ -17,7 +17,6 @@ histories = defaultdict(lambda: deque(maxlen=6))
 history_lock = Lock()
 
 
-@router.post("/conversation")
 @router.post("/knowledge/query")
 def query(request: KnowledgeQueryRequest) -> KnowledgeQueryResponse:
     session_id = request.session_id or uuid4().hex

@@ -21,19 +21,26 @@ class KnowledgeQueryRequest(BaseModel):
     mode: Literal["dense", "bm25", "hybrid"] = SEARCH_MODE
 
 
-class RetrievedChunk(BaseModel):
+class Citation(BaseModel):
     chunk_id: str
+    document_id: str
+    source_type: SourceType
+    source: str
+    page: int
+
+
+class RetrievedChunk(Citation):
     text: str
-    metadata: dict
-    rrf_score: float | None = None
-    rerank_score: float | None = None
 
 
 class KnowledgeQueryResponse(BaseModel):
     answer: str
-    citations: list[str]
+    citations: list[Citation]
     retrieved_chunks: list[RetrievedChunk]
     abstained: bool
     rewritten_query: str
-    applied_filters: dict
+    applied_filters: dict | None
     session_id: str
+    rankings: dict[str, list[str]] = Field(default_factory=dict)
+    generation_unavailable: bool = False
+    generation_error: str | None = None

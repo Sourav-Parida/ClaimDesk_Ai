@@ -2,6 +2,7 @@
 
 import ast
 import html
+import inspect
 import json
 import os
 from datetime import datetime
@@ -19,6 +20,13 @@ st.set_page_config(
 )
 
 api = os.getenv("CLAIMDESK_AI_API_URL", "http://127.0.0.1:8000")
+
+# Streamlit versions before width="stretch" use the older argument.
+STRETCH_WIDTH = (
+    {"width": "stretch"}
+    if "width" in inspect.signature(st.button).parameters
+    else {"use_container_width": True}
+)
 
 # ---------------------------------------------------------------------------
 # Design System & Custom CSS
@@ -282,18 +290,11 @@ def show_assessment(report):
         for item in recommendation_reasons:
             if not isinstance(item, dict):
                 continue
-            citations = item.get("citations") or []
-            citations_html = (
-                "".join(f'<span class="kh-cite-pill">{esc(citation)}</span>' for citation in citations)
-                if isinstance(citations, list) and citations
-                else '<span class="kh-muted-note">No citations provided</span>'
-            )
             reason_entries.append(
                 '<div class="kh-recommendation-reason">'
                 f'<div class="kh-field-label">Source: {esc(humanize(item.get("source") or "Unknown"))}</div>'
                 f'<div class="kh-recommendation-reason-text">{esc(item.get("reason") or "No reason provided")}</div>'
-                f'<div class="kh-field-label kh-recommendation-citation-label">Citations</div>'
-                f'<div class="kh-chip-row">{citations_html}</div></div>'
+                '</div>'
             )
         reasons_html = "".join(reason_entries)
         if reasons_html:
@@ -306,7 +307,7 @@ def show_assessment(report):
     if report.get("summary"):
         st.markdown(
             '<div class="kh-card">'
-            '<div class="kh-field-label" style="margin-bottom:0.35rem;">Executive summary</div>'
+            '<div class="kh-field-label" style="margin-bottom:0.35rem;">Reported description</div>'
             f'<div style="font-size:0.92rem;line-height:1.6;color:#405773;">{esc(report["summary"])}</div>'
             '</div>',
             unsafe_allow_html=True,
@@ -358,7 +359,7 @@ def show_assessment(report):
         ev_badge = (
             badge_html(f"{len(missing)} missing", "amber")
             if missing
-            else badge_html("Complete", "green")
+            else badge_html("No missing items recorded", "green")
         )
         next_step_html = (
             f'<div class="kh-desc-box" style="margin-top:0.75rem;">'
@@ -373,7 +374,7 @@ def show_assessment(report):
             cite_html = f'<div class="kh-cite-row">{cite_pills}</div>'
         st.markdown(
             f'<div class="kh-card" style="height:100%;">'
-            f'<div class="kh-card-header"><span class="kh-card-title">Evidence review</span>{ev_badge}</div>'
+            f'<div class="kh-card-header"><span class="kh-card-title">Evidence record</span>{ev_badge}</div>'
             f'<div style="margin-bottom:0.65rem;"><div class="kh-field-label">Available</div>'
             f'<div class="kh-chip-row">{present_chips}</div></div>'
             f'<div><div class="kh-field-label">Missing</div>'
@@ -637,7 +638,7 @@ def show_workflow_tracking(events, current_stage=None):
                 "Duration (ms)": event.get("duration_ms", ""),
             }
         )
-    st.dataframe(rows, hide_index=Trrecommendation_reasonsue, use_container_width=True)
+    st.dataframe(rows, hide_index=True, **STRETCH_WIDTH)
 
 
 def show_claim_tracking_panel(cases, key_prefix):
@@ -683,7 +684,7 @@ def show_claim_tracking_panel(cases, key_prefix):
                     for stage, count in sorted(stage_counts.items())
                 ],
                 hide_index=True,
-                use_container_width=True,
+                **STRETCH_WIDTH,
             )
 
     with records_col:
@@ -698,7 +699,7 @@ def show_claim_tracking_panel(cases, key_prefix):
                 }
                 for item in cases
             ]
-            st.dataframe(rows, hide_index=True, use_container_width=True)
+            st.dataframe(rows, hide_index=True, **STRETCH_WIDTH)
 
     with st.container(border=True):
         option_labels = {
@@ -742,33 +743,6 @@ with st.sidebar:
     )
 
     st.markdown('<div class="kh-sidebar-divider"></div>', unsafe_allow_html=True)
-    st.markdown('<div class="kh-nav-label">System</div>', unsafe_allow_html=True)
-
-    if st.button(
-        "Check service health",
-        icon=":material/monitor_heart:",
-        use_container_width=True,
-    ):
-        health = request("GET", "/health")
-        st.session_state._kh_health = health
-
-    if "_kh_health" in st.session_state:
-        health_payload = st.session_state._kh_health
-        status_msg = (
-            health_payload.get("status", "Reachable")
-            if isinstance(health_payload, dict)
-            else str(health_payload)
-        )
-        st.markdown(
-            '<div class="kh-health-card">'
-            '<span class="kh-health-dot"></span>'
-            f'<div><div style="font-weight:600;">API Connected</div>'
-            f'<div style="opacity:0.85;margin-top:1px;">{esc(status_msg)}</div></div></div>',
-            unsafe_allow_html=True,
-        )
-        with st.expander("Health response", icon=":material/code:"):
-            st.json(health_payload)
-
     st.markdown(
         '<div class="kh-sidebar-meta">'
         'Preliminary decision support only. All claim outcomes require human review.'
@@ -814,6 +788,11 @@ if main_section == "Chat Bot":
                         for c in citations
                     )
                     st.markdown(f'<div class="kh-cite-row">{cite_pills}</div>', unsafe_allow_html=True)
+                if message.get("generation_unavailable") and message.get("retrieved_chunks"):
+                    with st.expander("Retrieved passages", icon=":material/menu_book:"):
+                        for chunk in message["retrieved_chunks"]:
+                            st.caption(f'{chunk.get("source", "Source")} · page {chunk.get("page", "-")}')
+                            st.write(chunk.get("text", ""))
                 if message.get("tool_results"):
                     show_tools_used(message["tool_results"])
 
@@ -827,7 +806,7 @@ if main_section == "Chat Bot":
                 key="clear_rag_conversation",
                 icon=":material/delete_sweep:",
                 type="tertiary",
-                use_container_width=True,
+                **STRETCH_WIDTH,
                 disabled=not st.session_state.rag_chat_messages,
             ):
                 st.session_state.rag_chat_messages = []
@@ -839,7 +818,11 @@ if main_section == "Chat Bot":
                 _CHAT_SVG,
                 "Ask your knowledge base",
                 "Ask questions about motor insurance policies, standard operating procedures, or historical claims. Answers include source citations.",
-                hints=["Policy coverage rules", "SOP timelines", "Claim exclusions"],
+                hints=[
+                    "What does the policy say about front bumper damage?",
+                    "What photographs are required for accident damage?",
+                    "What does third-party-only coverage include?",
+                ],
             )
         else:
             render_chat_history(st.session_state.rag_chat_messages)
@@ -853,7 +836,7 @@ if main_section == "Chat Bot":
                 with st.spinner("Searching documents and generating an answer..."):
                     result = request(
                         "POST",
-                        "/conversation",
+                        "/knowledge/query",
                         json={
                             "question": rag_question,
                             "mode": "hybrid",
@@ -866,6 +849,8 @@ if main_section == "Chat Bot":
                     "role": "assistant",
                     "content": result["answer"],
                     "citations": result.get("citations", []),
+                    "generation_unavailable": result.get("generation_unavailable", False),
+                    "retrieved_chunks": result.get("retrieved_chunks", []) if result.get("generation_unavailable") else [],
                     "tool_results": [],
                 }
             )
@@ -881,7 +866,7 @@ if main_section == "Chat Bot":
                 key="clear_claim_agent_conversation",
                 icon=":material/delete_sweep:",
                 type="tertiary",
-                use_container_width=True,
+                **STRETCH_WIDTH,
                 disabled=not st.session_state.claim_agent_messages,
             ):
                 st.session_state.claim_agent_messages = []
@@ -892,7 +877,11 @@ if main_section == "Chat Bot":
                 _SPARK_SVG,
                 "Claim Agent is ready",
                 "Reference a claim ID to check details, verify policy coverage, review missing evidence, or calculate indicative repair estimates.",
-                hints=["Claim lookup (e.g. CLM-1001)", "Coverage check", "Repair estimate"],
+                hints=[
+                    "What are the details of claim CLM-1001?",
+                    "What evidence is missing for claim CLM-1003?",
+                    "What is the repair estimate for claim CLM-1004?",
+                ],
             )
         else:
             render_chat_history(st.session_state.claim_agent_messages)
@@ -953,7 +942,7 @@ elif main_section == "Claim Officer":
                     "Check claim availability",
                     type="primary",
                     icon=":material/search:",
-                    use_container_width=True,
+                    **STRETCH_WIDTH,
                 )
 
         if check_claim:
@@ -978,7 +967,7 @@ elif main_section == "Claim Officer":
                     "Generate preliminary report",
                     type="primary",
                     icon=":material/auto_awesome:",
-                    use_container_width=True,
+                    **STRETCH_WIDTH,
                 )
             if run_assessment:
                 with st.spinner("Generating and saving the preliminary report..."):
@@ -1008,7 +997,7 @@ elif main_section == "Claim Officer":
                 "Refresh generated reports",
                 key="refresh_generated_reports",
                 icon=":material/refresh:",
-                use_container_width=True,
+                **STRETCH_WIDTH,
             )
         if refresh_reports or "generated_reports" not in st.session_state:
             st.session_state.generated_reports = request("GET", "/reviews/generated-reports")
@@ -1050,7 +1039,7 @@ elif main_section == "Claim Officer":
                             type="primary",
                             icon=":material/send:",
                             key=f"apply-{selected_report_id}",
-                            use_container_width=True,
+                            **STRETCH_WIDTH,
                         ):
                             with st.spinner("Sending report to the reviewer queue..."):
                                 request("POST", f"/reviews/{selected_report_id}/submit")
@@ -1077,7 +1066,7 @@ elif main_section == "Claim Officer":
                 "Refresh claim records",
                 key="officer_refresh_claims",
                 icon=":material/refresh:",
-                use_container_width=True,
+                **STRETCH_WIDTH,
             )
         if refresh_officer_claims or "claim_tracking_cases" not in st.session_state:
             st.session_state.claim_tracking_cases = request("GET", "/reviews/cases")
@@ -1112,7 +1101,7 @@ else:
                 "Refresh review queue",
                 key="reviewer_refresh_queue",
                 icon=":material/refresh:",
-                use_container_width=True,
+                **STRETCH_WIDTH,
             )
         if refresh_queue or "shared_claim_cases" not in st.session_state:
             st.session_state.shared_claim_cases = request("GET", "/reviews/cases")
@@ -1174,19 +1163,19 @@ else:
                         "Approve",
                         type="primary",
                         icon=":material/check_circle:",
-                        use_container_width=True,
+                        **STRETCH_WIDTH,
                     )
                 with reject_col:
                     reject_decision = st.form_submit_button(
                         "Reject",
                         icon=":material/cancel:",
-                        use_container_width=True,
+                        **STRETCH_WIDTH,
                     )
                 with evidence_col:
                     request_evidence_decision = st.form_submit_button(
                         "Need more evidence",
                         icon=":material/help_outline:",
-                        use_container_width=True,
+                        **STRETCH_WIDTH,
                     )
 
             action = None
@@ -1234,7 +1223,7 @@ else:
                 "Refresh all claim records",
                 key="reviewer_refresh_cases",
                 icon=":material/refresh:",
-                use_container_width=True,
+                **STRETCH_WIDTH,
             )
         if refresh_reviewer_cases or "shared_claim_cases" not in st.session_state:
             st.session_state.shared_claim_cases = request("GET", "/reviews/cases")

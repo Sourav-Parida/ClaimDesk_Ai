@@ -14,10 +14,10 @@
 2. **Assisted Claim Assessment & Human Review (Multi-Agent Workflow):** Combines deterministic Python business rules (claim lookup, coverage validation, INR repair estimation) with parallel Gemini specialist agents and a mandatory LangGraph human-in-the-loop interrupt so reviewers retain full decision authority.
 
 ### Key Highlights for Presentation
-- **Deterministic First, AI Second:** Coverage decisions and repair cost calculations are executed strictly by Python rules and JSON rate cards — the LLM explains and synthesizes, never invents numbers or overrides policy rules.
-- **Grounded & Citable Answers:** Every RAG and specialist output is checked against retrieved chunk IDs; unsupported claims trigger abstention or manual review.
+- **Deterministic Policy and Advisory AI:** Python rules and JSON rate cards determine the policy result and repair estimate. The evidence specialist contributes a separate advisory recommendation; all results require human verification.
+- **Citations:** RAG and specialist citation IDs are checked against retrieved passages. This checks the IDs, not whether each generated claim is supported by its citation.
 - **Mandatory Human Oversight:** Both the Policy Specialist and Evidence Specialist are enforced by a deterministic supervisor safety floor, and every workflow pauses at `human_review` until a reviewer records a decision with remarks.
-- **End-to-End Traceability:** Every node execution, duration, status transition, and reviewer remark is persisted in SQLite (`storage/reviews.sqlite`) via LangGraph checkpointing and structured audit events.
+- **Traceability:** SQLite (`storage/reviews.sqlite`) stores workflow checkpoints, audit events and reviewer decisions. Recorded node intervals are approximate, especially for parallel work.
 
 ---
 
@@ -66,8 +66,8 @@ All project data is synthetic and organized under `data/` into two distinct laye
 
 | File | Records | Used By | Purpose |
 |---|---|---|---|
-| `claims.json` | 10 claims | `tools/claims.py` | Authoritative claim details, incident date, damage/vehicle type, severity & evidence status. |
-| `policies.json` | 10 policies | `tools/policy.py` | Policy schedule type (`comprehensive` / `third_party_only`), active dates & cancellation dates. |
+| `claims.json` | Synthetic claims | `tools/claims.py` | Claim details, incident date, damage/vehicle type, severity and recorded evidence status. |
+| `policies.json` | Synthetic policies | `tools/policy.py` | Policy schedule type (`comprehensive` / `third_party_only`), active dates and cancellation dates. |
 | `coverage_rules.json` | 7 rules | `tools/policy.py` | Deterministic decision rules (`PERIOD-001`, `CANCEL-001`, `TP-OWN-001`, `WEAR-001`, `THEFT-001`, `FIRE-001`, `OD-ACC-001`). |
 | `rate_card.json` | Rate table | `tools/estimates.py` | Fixed parts costs, hourly labour rates, severity multipliers & tax rate in **INR**. |
 
@@ -86,7 +86,7 @@ All project data is synthetic and organized under `data/` into two distinct laye
 | **Agents** | LangChain + Gemini | `src/claimdesk_ai/agents/` | Structured-output Supervisor, Policy Specialist & Evidence Specialist. |
 | **Deterministic Tools** | Python + Pydantic | `src/claimdesk_ai/tools/` | Claim lookup, policy coverage rules, INR repair estimator & knowledge search. |
 | **Retrieval & Ingestion** | PyPDF, Chroma, `rank-bm25` | `ingestion/`, `retrieval/` | PDF loading, chunking, Gemini embeddings, persistent vector sync & Hybrid RRF search. |
-| **Observability** | SQLite Audit Log | `observability/audit.py` | Per-node execution events, durations, interrupt status & completion history. |
+| **Observability** | SQLite Audit Log | `observability/audit.py` | Workflow events, measured intervals, interrupt status and completion history. Intervals between streamed updates are not precise execution times for parallel nodes. |
 
 ### Key Configuration (`config/settings.py` & `.env`)
 
@@ -102,7 +102,7 @@ All project data is synthetic and organized under `data/` into two distinct laye
 
 ## 5. Document Ingestion, Indexing & Hybrid RAG Pipeline
 
-![Document Ingestion & Indexing Pipeline](./diagrams/01_ingestion_and_indexing_flow.png)
+![Document Ingestion & Indexing Pipeline](./diagrams/02_ingestion_and_indexing_flow.png)
 
 ### Offline Ingestion (`scripts/ingest_all.py`)
 1. **Load & Enrich (`ingestion/loaders.py`):** Reads `document_metadata.json`, validates unique `document_id` values, maps `rag_documents/` paths to `data/raw/`, extracts PDF page text via `pypdf.PdfReader` (replacing `\x7f` with `-`), and attaches `source`, `filename`, 1-based `page`, and catalog metadata.
@@ -118,12 +118,14 @@ All project data is synthetic and organized under `data/` into two distinct laye
   - Rewrites conversational follow-ups with `standalone_question()` (last 6 turns stored in session history).
   - Enforces structured `Answer` output (`answer`, `chunk_ids`, `abstained`).
   - **Abstention Guard:** Returns *"I don't have enough evidence."* if passages are empty, the model abstains, no chunk IDs are returned, or any cited chunk ID is missing from retrieved passages.
+  - If retrieval succeeds but generation fails with a handled provider error, the response says generation is unavailable and includes retrieved passages. Citation ID validation does not establish that an interpretation is correct.
+  - The API keeps up to six recent question-and-answer turns per session in backend memory for query rewriting; history is lost when the backend restarts.
 
 ---
 
 ## 6. Multi-Agent Claim Assessment Workflow
 
-![Multi-Agent Claim Assessment Workflow Graph](./diagrams/02_multi_agent_workflow.png)
+![Multi-Agent Claim Assessment Workflow Graph](./diagrams/04_multi_agent_workflow.png)
 
 Compiled via `workflows/claim_graph.py:build_graph(saver=SqliteSaver)` using `StateGraph(ClaimState)`.
 
@@ -131,17 +133,17 @@ Compiled via `workflows/claim_graph.py:build_graph(saver=SqliteSaver)` using `St
 
 1. **`START → load_claim`:** Calls `get_claim_details(claim_id)` against `data/synthetic_db/claims.json`. If the claim is missing, routes conditionally to **`END (claim_not_found)`**.
 2. **`check_policy`:** Calls deterministic `lookup_policy_coverage()` against `policies.json` and `coverage_rules.json` (checks policy period, cancellation date, third-party-only exclusions, engine breakdown, theft, fire, and own-damage rules).
-3. **`retrieve_evidence`:** Executes two targeted hybrid RAG lookups via `search_knowledge()`:
+3. **`retrieve_evidence`:** Executes two targeted searches using the configured search mode via `search_knowledge()`:
    - **3 policy chunks** matched to applicable clause IDs.
-   - **2 SOP chunks** matched to damage type and required evidence/inspection guidance.
+   - **2 SOP chunks** using the claim's `damage_type` plus `required evidence and inspection` as the query. The query does not include the full description or missing-evidence list. These are procedure passages, not the claimant's photographs or documents.
 4. **`calculate_estimate`:** Computes an indicative repair breakdown (`parts + labour × severity multiplier + tax`) in **INR** from `rate_card.json`.
 5. **`supervisor` (Deterministic Routing):** `select_specialists()` selects both policy and evidence specialists for every claim without an LLM call. Fixed LangGraph edges run both specialists in parallel.
 6. **Parallel Specialist Fan-Out:**
-   - **`policy_specialist` (`PolicySpecialistOutput`):** Interprets deterministic coverage facts alongside retrieved policy excerpts; verifies every cited chunk ID and flags unverified/missing citations as `needs_review`.
-   - **`evidence_specialist` (`EvidenceSpecialistOutput`):** Explains evidence handling from SOP excerpts while preserving deterministic present/missing evidence facts unchanged.
-7. **`coordinator` (Fan-In):** Merges both specialist findings and the repair estimate, explicitly setting `human_review_required = True`.
-8. **`prepare_assessment` (Draft Pause Point):** Assembles the final structured report and recommendation status (`ready_for_human_review_all_GOOD`, `needs_review_Policy_Not_active`, `needs_review_Coverage_not_covered`, or `needs_more_information`). The Claim Officer API pauses here so the draft can be saved and reviewed before submission.
-9. **`human_review` (LangGraph Interrupt):** Triggered when the officer submits the report (`submit_review_run()`). Pauses via `interrupt(state["report"])` until a reviewer calls `POST /reviews/{review_id}/decision`, resuming via `Command(resume=details)` to map actions (`approve`, `reject`, `override`, `request_more_information`) to final status and persist the audit trail in `storage/reviews.sqlite`.
+   - **`policy_specialist` (`PolicySpecialistOutput`):** Explains the deterministic coverage result using retrieved policy excerpts; it does not make the policy recommendation. Citation IDs are checked against the retrieved passages.
+   - **`evidence_specialist` (`EvidenceSpecialistOutput`):** Compares recorded evidence metadata with retrieved SOP excerpts and recommends `needs_more_information`, `needs_review_manually` or `no_issue`, with a reason and citations. It does not inspect files or change the recorded evidence. An unavailable model or unverifiable citations requires manual review.
+7. **`coordinator` (Fan-In):** Combines deterministic policy rules, recorded missing evidence and the evidence specialist's recommendation; it also retains specialist findings and the estimate and sets `human_review_required = True`. A nonempty recorded missing list cannot be cleared by the model.
+8. **`prepare_assessment` (Draft Pause Point):** Saves the report, including policy and evidence facts, specialist findings, recommendation reasons, the estimate and the claim's reported description. The ready label is `ready_for_human_review_Can_be_approved` when there are no concerns, or one side has a completed manual concern while the other is clear. Otherwise concern codes are joined with ` and `. All labels remain preliminary and require human review. The Claim Officer API pauses here before submission.
+9. **`human_review` (LangGraph Interrupt):** Triggered when the officer submits the report (`submit_review_run()`). Pauses via `interrupt(state["report"])` until a reviewer calls `POST /reviews/{review_id}/decision`, resuming via `Command(resume=details)`. The public API accepts `approve`, `reject` and `request_more_information`; the workflow also contains an `override` status mapping that the API does not expose. Events are persisted in `storage/reviews.sqlite`.
 
 ---
 
@@ -159,21 +161,22 @@ Compiled via `workflows/claim_graph.py:build_graph(saver=SqliteSaver)` using `St
 ### Conversational Claim Agent (`services/claim_assistant.py`)
 - Binds the 3 structured claim tools to Gemini (`model.bind_tools(TOOLS)`).
 - Executes a bounded **5-step tool-calling loop** (`run_claim_assistant()`).
-- Validates every model-supplied argument against its Pydantic schema before execution, returning structured errors (`UNKNOWN_TOOL`, `INVALID_ARGUMENTS`, `TOOL_EXECUTION_ERROR`) on failure.
+- Validates model-supplied tool arguments against Pydantic schemas before execution and returns structured errors on failure. It is restricted to claim-assistance tasks and has no document-search tool.
+- The frontend retains displayed messages in its Streamlit session; the claim-assistant API receives the latest question, not that displayed history.
 - Enforces **Indian Rupees (INR)** formatting for all estimates and reminds users that every result is preliminary.
 
 ---
 
 ## 8. API Endpoints & End-to-End User Journey
 
-![End-to-End UI Navigation & User Journey](./diagrams/03_end_to_end_user_journey.png)
+![End-to-End UI Navigation & User Journey](./diagrams/01_end_to_end_user_journey.png)
 
 ### FastAPI Endpoints (`src/claimdesk_ai/api/`)
 
 | Method & Path | Handler | Purpose |
 |---|---|---|
-| `GET /health` | `api/main.py:health()` | Service liveness check for sidebar health indicator. |
-| `POST /conversation`<br>`POST /knowledge/query` | `routes/knowledge.py:query()` | Conversational hybrid RAG search with metadata filters & session history. |
+| `GET /health` | `api/main.py:health()` | Service liveness check. |
+| `POST /knowledge/query` | `routes/knowledge.py:query()` | Configurable RAG search with metadata filters and in-memory session history. |
 | `POST /claims/assistant` | `routes/claims.py:claim_assistant()` | Tool-augmented Gemini assistant over deterministic claim tools. |
 | `GET /claims/{claim_id}` | `routes/claims.py:claim_details()` | Validates and returns authoritative claim record. |
 | `POST /claims/{claim_id}/preliminary-assessment` | `routes/reviews.py:assessment()` | Runs LangGraph workflow up to draft report (`Idempotency-Key` supported). |
@@ -198,8 +201,8 @@ Compiled via `workflows/claim_graph.py:build_graph(saver=SqliteSaver)` using `St
 ## 9. Guardrails, Reliability & Blueprint Evolution
 
 ### Built-In Safety & Reliability Guardrails
-- **No Unverified AI Decisions:** Deterministic rules govern coverage and INR estimates; AI outputs are always framed as preliminary.
-- **Citation Integrity:** Both RAG answering and specialist agents drop or reject unverified chunk IDs.
+- **Human Decision:** Deterministic rules govern the policy result and INR estimate; the evidence specialist contributes an advisory model recommendation. All claim recommendations remain preliminary and require human review.
+- **Citation Integrity:** RAG answering and specialist agents check cited IDs against retrieved passages; this is not a guarantee of factual or semantic correctness.
 - **Graceful Degradation:** LLM or API failures trigger safe manual-review fallback states rather than silent crashes.
 - **Idempotency & Auditability:** `Idempotency-Key` prevents duplicate assessment runs; SQLite stores checkpoints (`SqliteSaver`) and structured audit events (`runs`, `events`).
 - **Retry & Timeout Discipline:** Gemini embedding calls retry up to 3 times with backoff; chat and agent calls enforce explicit 30-second timeouts.

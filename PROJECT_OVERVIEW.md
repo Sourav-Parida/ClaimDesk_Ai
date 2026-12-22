@@ -1,116 +1,40 @@
-# ClaimDesk AI: project overview
+# ClaimDesk AI project overview
 
-ClaimDesk AI helps a motor-insurance claims officer answer two questions: **What do the documents say?** and **What does this particular claim still need?** It searches a synthetic collection of policy wording, standard operating procedures (SOPs), and historical claims. It also prepares a case report for a human reviewer. A recommendation is not a settlement or payment decision.
+ClaimDesk AI is a local demonstration for searching synthetic motor-insurance documents and preparing claim assessments for human review. It does not automatically settle claims. See the [README](README.md) for installation and launch instructions and the [project report](docs/ClaimDesk_AI_Project_Report.md) for more detail.
 
-## Folder structure
+## Main parts
 
-The application lives in the ClaimDesk_Ai project folder. A separate nine-day project guide contains learning material, not code that runs when the app starts. The tree below shows the main application files and directories; package markers, local environments, caches, and individual sample documents are omitted.
+| Location | Purpose |
+| --- | --- |
+| [frontend/app.py](frontend/app.py) | Streamlit interface for chat, report generation and review. |
+| [frontend/styles.css](frontend/styles.css) and [.streamlit/config.toml](.streamlit/config.toml) | Custom frontend styles and Streamlit theme. |
+| [src/claimdesk_ai/api/](src/claimdesk_ai/api/) | FastAPI routes for knowledge search, claims and reviews. |
+| [src/claimdesk_ai/tools/](src/claimdesk_ai/tools/) | Claim lookup, deterministic policy rules, repair estimate and knowledge search. |
+| [src/claimdesk_ai/workflows/](src/claimdesk_ai/workflows/) and [agents/](src/claimdesk_ai/agents/) | Claim assessment graph, specialists and recommendation coordinator. |
+| [src/claimdesk_ai/ingestion/](src/claimdesk_ai/ingestion/) and [retrieval/](src/claimdesk_ai/retrieval/) | PDF ingestion, indexing and BM25, dense or hybrid retrieval. |
+| [data/](data/) | Synthetic claims, policy rules, sample PDFs and evaluation data. |
+| `storage/` | Generated search index and persisted SQLite review checkpoints and audit events. |
 
-```text
-ClaimDesk_AI/
-├── streamlit_app.py            Browser interface: search and claim review
-├── PROJECT_OVERVIEW.md         This guide
-├── README.md                   Installation, configuration, and launch commands
-├── .env.example                Example configuration for local settings
-├── pyproject.toml              Python package configuration
-├── requirements.txt            Application dependencies
-├── requirements-notebooks.txt  Extra dependencies for learning notebooks
-├── src/claimdesk_ai/
-│   ├── agents/
-│   ├── api/
-│   │   ├── routes/
-│   │   │   ├── claims.py
-│   │   │   ├── knowledge.py
-│   │   │   └── reviews.py
-│   │   └── main.py
-│   ├── config/
-│   │   └── settings.py
-│   ├── ingestion/
-│   │   ├── chunking.py
-│   │   ├── indexer.py
-│   │   └── loaders.py
-│   ├── observability/
-│   │   └── audit.py
-│   ├── retrieval/
-│   │   ├── context.py
-│   │   ├── local_pages.py
-│   │   └── retriever.py
-│   ├── schemas/
-│   │   └── tools.py
-│   ├── services/
-│   │   ├── claim_assistant.py
-│   │   ├── evaluation.py
-│   │   ├── rag_service.py
-│   │   ├── retry.py
-│   │   └── review_service.py
-│   ├── tools/
-│   │   ├── claims.py
-│   │   ├── estimates.py
-│   │   ├── knowledge.py
-│   │   └── policy.py
-│   └── workflows/
-│       ├── claim_graph.py
-│       ├── nodes.py
-│       └── state.py
-├── data/
-│   ├── agent_scenarios/
-│   │   └── claim_workflow_scenarios.json
-│   ├── evaluation/
-│   │   ├── bm25_scorecard.csv
-│   │   ├── rag_golden_questions.json
-│   │   └── tool_test_cases.json
-│   ├── metadata/
-│   │   ├── dataset_manifest.json
-│   │   └── document_metadata.json
-│   ├── raw/
-│   │   ├── historical_claims/
-│   │   ├── policies/
-│   │   └── sops/
-│   ├── synthetic_db/
-│   │   ├── claims.json
-│   │   ├── coverage_rules.json
-│   │   ├── policies.json
-│   │   └── rate_card.json
-│   └── README.md
-├── storage/
-│   ├── basic_rag/              Application search index (generated)
-│   └── reviews.sqlite          Review events and LangGraph checkpoints (generated)
-├── scripts/
-│   ├── evaluate.py             Day 40 evaluation scorecards (CSV)
-│   └── ingest_all.py           Build or refresh the Chroma index
-└── notebooks/
-    ├── day_32_ingestion_and_basic_rag.ipynb
-    ├── day_33_retrieval_and_evaluation.ipynb
-    ├── day_34_conversations.ipynb
-    ├── day_35_claim_tools.ipynb
-    ├── day_36_37_claim_review.ipynb
-    └── day_40_scorecard.ipynb
-```
+## Two assistants
 
-## What the application does
+The **RAG Chat Bot** searches indexed policy, SOP and historical-claim passages using `POST /knowledge/query`, then generates a cited answer. It keeps up to six recent turns per session in backend memory for follow-up rewriting. This memory is lost when the backend restarts.
 
-| Task | How it works | Output |
-| --- | --- | --- |
-| Prepare documents for search | The [ingestion code](src/claimdesk_ai/ingestion/) reads PDF pages, divides them into overlapping passages, and preserves source and page metadata. For vector search, it embeds the passages with Gemini and stores them in Chroma. | Searchable passages that can be traced back to a PDF page. |
-| Answer a document question | The [retriever](src/claimdesk_ai/retrieval/retriever.py) uses BM25 for keyword matches, dense search for similarity in meaning, or hybrid search to combine the rankings. Optional metadata filters can narrow searches; retrieval does not filter documents by user role. The local API has no authentication. | Matching passages alone, or a generated answer with source and page citations. Client-generated session IDs support follow-up questions. |
-| Look up a claim | The Claim Officer fetches an existing record by claim ID from the synthetic sample set. | Claim details, without creating a new claim application. |
-| Prepare a claim assessment | The [claim workflow](src/claimdesk_ai/workflows/claim_graph.py) checks policy coverage on the incident date, retrieves policy and SOP evidence, and calculates a preliminary repair estimate. The report is persisted with its workflow checkpoints and events in SQLite. | A saved report showing coverage, supporting passages, evidence present or missing, an estimate, and a recommendation. |
-| Submit and review a claim | The Claim Officer submits a saved report to the reviewer queue. The [review routes](src/claimdesk_ai/api/routes/reviews.py) accept reviewer approval or rejection with remarks. These local demo endpoints are intentionally unauthenticated. | A recorded decision, updated review status, and audit history. |
-| Provide claim assistance | The [claim assistant](src/claimdesk_ai/services/claim_assistant.py) uses Gemini to call Python tools for sample or submitted claim facts, coverage, and estimates. | A tool-assisted response in the AI Assistance tab. |
-| Compare retrieval and evaluate quality | Day 33 compares BM25, dense, hybrid, and notebook-only cross-encoder reranking on one selected golden question, displaying Precision@k, Recall@k, and MRR. Day 40 uses separate modules in [claimdesk_ai/evaluation](src/claimdesk_ai/evaluation/) for retrieval, RAGAS-based answer evaluation, tools, agents, and CSV report export. | The [Day 40 notebook](notebooks/day_40_scorecard.ipynb) writes timestamped aggregate and per-case CSV reports to `data/evaluation/`. |
+The **Claim Agent** uses tools to look up a specific claim, evaluate sample policy rules and calculate an indicative repair estimate. It does not have a document-search tool. Streamlit displays its chat history, but the API receives only the latest question. Use the RAG Chat Bot for general policy-document questions.
 
-## Frontend: what the user sees
+Both assistants use Gemini for generated responses. If RAG generation fails after retrieval, the interface can still show the retrieved passages.
 
-The frontend is a Python [Streamlit application](streamlit_app.py). It calls the [FastAPI backend](src/claimdesk_ai/api/main.py) over HTTP rather than accessing the index or claim files directly. Both the claim officer and claim reviewer can use the shared Chat Bot for RAG conversations and corpus findings, then use their respective claim-workflow modules: officers prepare and submit reports, while reviewers inspect submissions and record decisions. This local demo intentionally has no authentication or reviewer access restrictions.
+## Claim assessment
 
-| Workspace | User action | What appears on screen |
-| --- | --- | --- |
-| **Chat Bot** | Ask a corpus question or use claim tools. | Conversational answers, citations, and a list of tools used. |
-| **Claim Officer** | Fetch an existing claim by ID, generate a report, submit it for review, and track its status. | Claim details, a saved preliminary report, review status, and remarks. |
-| **Claim Reviewer** | Select a pending claim, inspect its report, then approve or reject with remarks; open the audit tab to inspect the workflow. | A recorded human decision and chronological workflow history. |
+1. Load the claim and apply deterministic policy rules based on its policy, incident date and damage type.
+2. Retrieve up to three policy passages using applicable clause IDs and up to two SOP passages using the damage type plus `required evidence and inspection`. The search uses the configured retrieval mode.
+3. Calculate an indicative repair estimate and run both specialists. The policy specialist explains the policy result. The evidence specialist compares recorded evidence metadata against SOP passages and recommends whether further information or manual review is needed.
+4. The coordinator combines the policy result, recorded missing evidence and evidence specialist recommendation. Known missing items are not cleared by the model. The specialists do not inspect actual photos or change the claim record.
+5. The officer generates a saved report and submits it for review. A human reviewer makes the final decision and records remarks. Even `ready_for_human_review_Can_be_approved` is only a preliminary label, not an approval.
 
-### Run it and try a first search
+The report displays the policy and evidence facts, specialist outputs, recommendation considerations, estimate and reported description. Reports are snapshots: generate a new report to see changes in assessment logic.
 
-Follow the [setup instructions](README.md#setup-powershell) to install dependencies and configure Gemini if desired. Start FastAPI and Streamlit in separate terminals from the application directory. The [frontend](http://localhost:8501) connects to the API at `http://127.0.0.1:8000` by default; set `CLAIMDESK_AI_API_URL` in the Streamlit process to point it elsewhere.
+## Frontend and operational notes
 
-For a first run **without a Gemini key or a vector index**, use the AI Assistance tab with BM25 passage-only search. Dense or hybrid search requires a populated vector index; generated answers require Gemini. The claim-application, reviewer, and audit tabs use the local SQLite store.
+The Streamlit app has **Chat Bot**, **Claim Officer** and **Claim Reviewer** sections. Officers can generate and submit reports; reviewers can inspect the queue and record a decision. Tracking uses stored workflow events and statuses. Recorded intervals between graph updates are not precise execution times for parallel nodes.
+
+This is an unauthenticated local demo with synthetic data and no role-based document filtering. PDF ingestion does not perform OCR. BM25 can search local PDF chunks without a vector index, whereas dense and hybrid retrieval require the index and embeddings. Generated answers and specialist analysis require a configured Gemini API key.

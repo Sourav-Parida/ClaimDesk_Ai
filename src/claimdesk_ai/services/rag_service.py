@@ -1,6 +1,7 @@
 """Answer only from the passages actually retrieved."""
 
 import httpx
+import httpx2
 from google.genai.errors import APIError
 from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
 
@@ -12,7 +13,13 @@ from claimdesk_ai.config.settings import CHAT_MODEL, SEARCH_MODE, TOP_K, get_gem
 from claimdesk_ai.retrieval.retriever import retrieve
 
 
-PROVIDER_ERRORS = (ChatGoogleGenerativeAIError, APIError, httpx.TransportError, TimeoutError)
+PROVIDER_ERRORS = (
+    ChatGoogleGenerativeAIError,
+    APIError,
+    httpx.TransportError,
+    httpx2.TransportError,
+    TimeoutError,
+)
 
 
 class Answer(BaseModel):

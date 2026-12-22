@@ -174,29 +174,6 @@ section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checke
     line-height: 1.45;
 }
 
-/* Health status pill in sidebar */
-.kh-health-card {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.55rem;
-    background: var(--kh-success-soft);
-    border: 1px solid var(--kh-success-border);
-    border-radius: var(--kh-radius-sm);
-    padding: 0.65rem 0.75rem;
-    margin-top: 0.5rem;
-    font-size: 0.8rem;
-    color: #126B50;
-}
-
-.kh-health-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--kh-success);
-    margin-top: 5px;
-    flex-shrink: 0;
-}
-
 /* Page header */
 .kh-page-header {
     display: flex;
@@ -869,7 +846,6 @@ div[data-testid="stDataFrame"] {
 .kh-recommendation-reason { padding: 0.75rem 0; }
 .kh-recommendation-reason + .kh-recommendation-reason { border-top: 1px solid var(--kh-border); }
 .kh-recommendation-reason-text { color: var(--kh-text-secondary); font-size: 0.89rem; line-height: 1.55; }
-.kh-recommendation-citation-label { margin-top: 0.65rem; }
 .kh-specialist-verification {
     color: var(--kh-text-secondary);
     font-size: 0.78rem;

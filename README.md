@@ -84,7 +84,7 @@ python -m streamlit run frontend/app.py
 
 Open the [Streamlit app](http://localhost:8501) and [FastAPI docs](http://127.0.0.1:8000/docs). BM25 search can read the local PDFs without a vector index, so ingestion can be skipped when `SEARCH_MODE=bm25`; Gemini is still needed for generated answers and specialist analysis. Dense and hybrid retrieval require a populated index and Gemini embeddings. Set `GEMINI_API_KEY` in `.env` and keep the key private.
 
-After pulling or making backend changes, restart the API (or let `uvicorn --reload` restart it). Refresh the Streamlit page; restart Streamlit if its configuration changes. No new dependencies or re-ingestion are required for the specialist recommendation and UI changes alone. Existing reports are saved snapshots: generate a **new** report to see the new behavior. Structured claim and policy JSON files are read by the tools directly; they are not part of the PDF index.
+After pulling changes, install any updated requirements and restart the API (or let `uvicorn --reload` restart it). Refresh the Streamlit page; restart Streamlit if its configuration changes. Changes to recommendation logic or the UI alone do not require re-ingestion. Existing reports are saved snapshots: generate a **new** report to see the new behavior. Structured claim and policy JSON files are read by the tools directly; they are not part of the PDF index.
 
 ## Main launcher
 
@@ -101,7 +101,7 @@ It can ingest documents, evaluate tools, start the API, or launch the Streamlit 
 The local demo API does not require authentication.
 
 - GET /health - application liveness.
-- POST /knowledge/query or POST /conversation - retrieve passages and generate an answer. Supports mode (bm25, dense, hybrid), top_k, category, filename, page and metadata filters.
+- POST /knowledge/query - retrieve passages and generate an answer. Supports mode (bm25, dense, hybrid), top_k, source types, filename, page and metadata filters.
 - POST /claims/assistant - Gemini function-calling demo using deterministic claim, coverage, and estimate tools.
 - GET /claims/{claim_id} - fetch an existing claim by ID.
 - POST /claims/{claim_id}/preliminary-assessment - generate and persist a preliminary report.
@@ -127,11 +127,21 @@ See the [project report](docs/ClaimDesk_AI_Project_Report.md) and [diagrams](doc
 
 ### Assessment recommendations
 
-The report displays the policy and evidence lookup results separately from the two specialist findings. Each specialist returns a structured recommendation, summary, findings, and citations. The coordinator combines their recommendation codes and retains the individual reasons and citations for the frontend.
+The report displays the policy and evidence lookup results separately from the two specialist findings. The policy specialist explains the deterministic policy result without making a separate recommendation. The evidence specialist uses the recorded evidence and retrieved SOP passages to recommend whether more information or manual verification may be needed, and provides a reason and citations. Its output is advisory; it does not change the claim's recorded evidence.
 
-When both specialists complete successfully, the coordinator returns `ready_for_human_review_Can_be_approved` if both say `no_issue`, or if one says `needs_review_manually` and the other says `no_issue`. Two manual-review findings, missing information, inactive policy or uncovered-damage findings remain flagged. Missing, failed, or unrecognized specialist output falls back to manual review. The combined recommendation is **preliminary**: even a case labelled `Can_be_approved` must be submitted to a human reviewer, who makes the decision and records remarks.
+The assessment retrieval node searches policy passages using the applicable clause IDs (up to three results) and SOP passages using the claim's `damage_type` followed by `required evidence and inspection` (up to two results). It uses the configured search mode. These passages are policy and procedure text, not the claimant's actual photographs or documents. The evidence specialist compares the SOP text with the claim's recorded evidence metadata; it does not inspect the underlying files.
+
+The coordinator combines the deterministic policy result, recorded missing evidence, and the SOP-based evidence specialist recommendation. Recorded missing evidence is never cleared by the model; an unavailable specialist or unverifiable citations require manual review. The existing `ready_for_human_review_Can_be_approved` category applies when neither side has an issue, or one completed side needs manual review and the other has no issue. The combined recommendation is **preliminary**: even a case labelled `Can_be_approved` must be submitted to a human reviewer, who makes the decision and records remarks.
 
 The coverage lookup currently returns `needs_review` or `not_covered`; it does not confirm coverage as `covered`. In particular, the accidental own-damage rule calls for inspection and exclusion checks. Favorable synthetic cases CLM-1011, CLM-1012, and CLM-1013 have active comprehensive policies and no listed missing evidence, but their specialist recommendations can still require review. An empty missing-evidence list does not verify the actual documents or photographs.
+
+The report's **Policy review** and **Evidence review** cards show the policy tool result and claim-record evidence, respectively; the specialist section shows the separate model outputs. **Reported description** comes from the claim record. Recommendation considerations show the source and reason; specialist citations remain in the report data and specialist findings.
+
+### Chat history and unavailable answers
+
+The RAG Chat Bot calls `POST /knowledge/query`. Its session ID identifies up to six recent question-and-answer turns held in backend memory for follow-up rewriting; these are lost on backend restart. The Claim Agent uses claim, policy and estimate tools, not document retrieval. Its displayed chat history is held in the Streamlit session, but only the latest question is sent to its API. Ask document-wide policy questions in the RAG Chat Bot.
+
+If retrieval succeeds but Gemini generation fails, the RAG response displays **Generation unavailable** and the retrieved passages. Check the backend logs, API key, provider connectivity and quota. Citations identify retrieved chunks, but do not by themselves prove that the generated interpretation is correct.
 
 ### Run targeted tests
 
@@ -152,7 +162,7 @@ Install optional notebook packages only when needed:
 
 - [Day 32](notebooks/day_32_ingestion_and_basic_rag.ipynb): PDF ingestion, chunking, embeddings, and basic RAG.
 - [Day 33](notebooks/day_33_retrieval_and_evaluation.ipynb): compare BM25, dense, hybrid, and cross-encoder-reranked results for one golden question, with Precision@k, Recall@k, and MRR shown in the notebook.
-- [Days 36-37](notebooks/day_36_37_claim_review.ipynb): notebook-only coordinator/specialist pattern and human review.
+- [Days 36-37](notebooks/day_36_37_claim_review.ipynb): the application's assessment graph, specialist findings, coordinator and human review. Uses simulated specialists and a temporary review database by default; live Gemini specialists are optional.
 - [Day 40](notebooks/day_40_scorecard.ipynb): evaluate hybrid retrieval across the full golden question set and grade generated answers against golden facts and expected abstentions. Save the aggregate and per-question report to `data/evaluation/hybrid_scorecard.csv`.
 
 

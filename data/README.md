@@ -35,7 +35,7 @@ This pack supplies the source material and structured records needed for the nin
 - `CLM-1010` is a fire case with incomplete supporting evidence.
 - `CLM-1011` to `CLM-1013` have active comprehensive policies, recorded inspection findings, and no listed missing evidence. They still require human review and are not automatically approved.
 
-The policy tool should return `needs_review` when evidence is incomplete or a case is ambiguous. Never automatically approve, reject or settle a claim. The human-review stage is mandatory.
+The policy tool evaluates policy and damage rules and returns `needs_review` for cases it cannot resolve as not covered; it does not check the claim's missing-evidence list. The coordinator separately considers recorded missing evidence and the evidence specialist's SOP-based recommendation. Never automatically approve, reject or settle a claim. The human-review stage is mandatory.
 
 ## Synthetic data notice
 

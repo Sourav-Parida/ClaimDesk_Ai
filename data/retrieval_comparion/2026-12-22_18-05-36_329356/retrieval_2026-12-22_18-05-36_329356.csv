@@ -1,0 +1,10 @@
+run_id,row_type,mode,k,question_id,question,expected_sources,ranked_sources,MRR,precision@5,recall@5
+2026-12-22_18-05-36_329356,question,bm25,5,Q03,What must be checked before a surveyor is assigned?,SOP-003,SOP-003; POL-006; SOP-001; HIST-001; POL-004,1.0,0.2,1.0
+2026-12-22_18-05-36_329356,question,bm25,5,Q04,Does third-party-only cover damage to the policyholder's own vehicle?,POL-002,POL-002; HIST-003; POL-001; POL-001; POL-005,1.0,0.2,1.0
+2026-12-22_18-05-36_329356,question,bm25,5,Q05,When may accidental front bumper damage be considered under comprehensive cover?,POL-001; POL-003,POL-001; POL-003; POL-001; POL-002; POL-004,1.0,0.6,1.0
+2026-12-22_18-05-36_329356,question,dense,5,Q03,What must be checked before a surveyor is assigned?,SOP-003,SOP-003; SOP-002; SOP-001; SOP-002; POL-002,1.0,0.2,1.0
+2026-12-22_18-05-36_329356,question,dense,5,Q04,Does third-party-only cover damage to the policyholder's own vehicle?,POL-002,POL-002; HIST-003; POL-001; POL-003; POL-001,1.0,0.2,1.0
+2026-12-22_18-05-36_329356,question,dense,5,Q05,When may accidental front bumper damage be considered under comprehensive cover?,POL-001; POL-003,HIST-001; POL-003; POL-001; POL-001; HIST-002,0.5,0.6,1.0
+2026-12-22_18-05-36_329356,question,hybrid,5,Q03,What must be checked before a surveyor is assigned?,SOP-003,SOP-003; SOP-001; POL-006; HIST-001; SOP-005,1.0,0.2,1.0
+2026-12-22_18-05-36_329356,question,hybrid,5,Q04,Does third-party-only cover damage to the policyholder's own vehicle?,POL-002,POL-002; HIST-003; POL-001; POL-001; POL-005,1.0,0.2,1.0
+2026-12-22_18-05-36_329356,question,hybrid,5,Q05,When may accidental front bumper damage be considered under comprehensive cover?,POL-001; POL-003,POL-001; POL-003; POL-001; HIST-001; HIST-002,1.0,0.6,1.0

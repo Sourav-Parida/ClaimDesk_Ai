@@ -6,13 +6,14 @@ from claimdesk_ai.config.settings import DATA_DIR
 
 
 def evaluate_agents():
-    """Run real claim graphs; check expected route, required services and review interrupt."""
+    """Run claim graphs and check scenario labels and the human-review interrupt."""
+    from langgraph.checkpoint.memory import InMemorySaver
     from claimdesk_ai.workflows.claim_graph import build_graph
 
     scenarios = json.loads((DATA_DIR / "agent_scenarios/claim_workflow_scenarios.json").read_text(encoding="utf-8"))
     rows = []
     for scenario in scenarios:
-        graph = build_graph()
+        graph = build_graph(InMemorySaver())
         config = {"configurable": {"thread_id": f"eval-{scenario['scenario_id']}"}}
         try:
             result = graph.invoke({"claim_id": scenario["claim_id"]}, config=config)
@@ -21,7 +22,8 @@ def evaluate_agents():
             report = result.get("report", {})
             evidence = report.get("evidence", {})
             recommendation = report.get("recommendation", "")
-            actual_route = ("request_more_information" if recommendation == "needs_more_information"
+            codes = {code.strip() for code in recommendation.split(" and ")}
+            actual_route = ("request_more_information" if "needs_more_information" in codes
                             else "human_review" if pending or recommendation.startswith("needs_review") else "unknown")
             # These graph nodes execute unconditionally along the inspected path.
             called = ["get_claim_details", "lookup_policy_coverage", "search_knowledge"]

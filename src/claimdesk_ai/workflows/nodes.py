@@ -58,7 +58,7 @@ def evidence_specialist(state):
 def coordinator(state):
     policy_finding = state.get("policy_finding") or {}
     evidence_finding = state.get("evidence_finding") or {}
-    result = synthesize_recommendation(state["claim"], state["policy"], policy_finding, evidence_finding)
+    result = synthesize_recommendation(state["claim"], state["policy"], evidence_finding)
     return {"coordinated_findings": {
         "policy": policy_finding,
         "evidence": evidence_finding,
